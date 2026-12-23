@@ -10,6 +10,7 @@ import '../../core/widgets/space_photo.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../clubs/club_list_screen.dart';
+import '../home/campus_update_sheet.dart';
 
 /// Campus overview for admins. Every action is recorded in the audit log.
 class AdminScreen extends ConsumerWidget {
@@ -22,13 +23,7 @@ class AdminScreen extends ConsumerWidget {
     ref.invalidate(auditProvider);
   }
 
-  Future<void> _announce(BuildContext context, WidgetRef ref) async {
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => const _AnnounceSheet());
-    if (ok == true) {
-      ref.invalidate(campusUpdatesProvider);
-      if (context.mounted) showSuccess(context, 'Announcement published to the whole campus');
-    }
-  }
+  Future<void> _announce(BuildContext context, WidgetRef ref) => showCampusUpdateSheet(context, ref);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -444,68 +439,6 @@ class _MessageSheetState extends State<_MessageSheet> {
         ),
       );
 }
-
-class _AnnounceSheet extends ConsumerStatefulWidget {
-  const _AnnounceSheet();
-
-  @override
-  ConsumerState<_AnnounceSheet> createState() => _AnnounceSheetState();
-}
-
-class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
-  final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _body = TextEditingController();
-  String _category = 'Campus';
-  bool _loading = false;
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _body.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() => _loading = true);
-    try {
-      await ref.read(campusRepositoryProvider).publish(title: _title.text, body: _body.text, category: _category);
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _form,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const StatusChip('Verified staff action'),
-              const SizedBox(height: 8),
-              Text('Campus announcement', style: context.tt.titleLarge),
-              const SizedBox(height: 16),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final c in ['Campus', 'Library', 'Student Support', 'IT Services', 'Events'])
-                  TagChip(c, selected: _category == c, onTap: () => setState(() => _category = c)),
-              ]),
-              const SizedBox(height: 16),
-              AppTextField(label: 'Title', controller: _title, validator: (v) => (v ?? '').trim().length < 4 ? 'Add a title' : null),
-              const SizedBox(height: 12),
-              AppTextField(label: 'Details', controller: _body, maxLines: 3),
-              const SizedBox(height: 16),
-              PrimaryButton(label: 'Publish to campus', icon: LucideIcons.megaphone, loading: _loading, onPressed: _submit),
-            ]),
-          ),
-        ),
-      );
-}
-
 
 /// New clubs waiting for an admin. Approve makes the creator its president.
 class _ClubQueue extends ConsumerWidget {
