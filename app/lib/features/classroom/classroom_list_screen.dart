@@ -55,12 +55,10 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     final profile = ref.watch(currentProfileProvider).valueOrNull;
     final provider = myClassroomsProvider;
     final value = ref.watch(provider);
+    // Only teachers (and admins) can create classrooms; the database enforces this too.
+    final canCreate = profile?.isTeacher ?? false;
 
     return Scaffold(
-      floatingActionButton: (profile?.isTeacher ?? false)
-          ? FloatingActionButton.extended(
-              onPressed: _create, icon: const Icon(LucideIcons.plus), label: const Text('Create classroom'))
-          : null,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -70,11 +68,30 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
           children: [
             SearchField(hint: 'Search classrooms', onChanged: (v) => setState(() => _query = v.trim())),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _join,
-              icon: const Icon(LucideIcons.key, size: 18),
-              label: const Text('Join with classroom code'),
-            ),
+            if (canCreate)
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _join,
+                    icon: const Icon(LucideIcons.key, size: 18),
+                    label: const Text('Join with code'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _create,
+                    icon: const Icon(LucideIcons.plus, size: 18),
+                    label: const Text('Create classroom'),
+                  ),
+                ),
+              ])
+            else
+              OutlinedButton.icon(
+                onPressed: _join,
+                icon: const Icon(LucideIcons.key, size: 18),
+                label: const Text('Join with classroom code'),
+              ),
             const SizedBox(height: 16),
             AsyncSection<List<Classroom>>(
               value: value,
@@ -84,9 +101,13 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                 final list = _filter(all);
                 if (list.isEmpty) {
                   return MessageBlock(
-                    'You have not joined a classroom yet.',
+                    canCreate
+                        ? 'You have no classrooms yet. Create one for your course and share its join code with students.'
+                        : 'You have not joined a classroom yet.',
                     icon: LucideIcons.bookOpen,
-                    action: FilledButton(onPressed: _join, child: const Text('Join with a code')),
+                    action: canCreate
+                        ? FilledButton(onPressed: _create, child: const Text('Create classroom'))
+                        : FilledButton(onPressed: _join, child: const Text('Join with a code')),
                   );
                 }
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
