@@ -57,6 +57,9 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     final value = ref.watch(provider);
     // Only teachers (and admins) can create classrooms; the database enforces this too.
     final canCreate = profile?.isTeacher ?? false;
+    // Signed up as a teacher but not approved by an admin yet.
+    final pendingRole = canCreate ? null : ref.watch(myPendingRoleProvider).valueOrNull;
+    final teacherPending = pendingRole == 'teacher';
 
     return Scaffold(
       body: SafeArea(
@@ -68,25 +71,30 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
           children: [
             SearchField(hint: 'Search classrooms', onChanged: (v) => setState(() => _query = v.trim())),
             const SizedBox(height: 12),
+            // Teachers create classrooms; students join them with a code.
             if (canCreate)
+              FilledButton.icon(
+                onPressed: _create,
+                icon: const Icon(LucideIcons.plus, size: 18),
+                label: const Text('Create classroom'),
+              )
+            else if (teacherPending) ...[
+              FilledButton.icon(
+                onPressed: null,
+                icon: const Icon(LucideIcons.plus, size: 18),
+                label: const Text('Create classroom'),
+              ),
+              const SizedBox(height: 8),
               Row(children: [
+                Icon(LucideIcons.clock, size: 15, color: context.muted),
+                const SizedBox(width: 6),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _join,
-                    icon: const Icon(LucideIcons.key, size: 18),
-                    label: const Text('Join with code'),
-                  ),
+                  child: Text('Your teacher access is waiting for admin approval. '
+                      'You can create classrooms once it is approved.',
+                      style: context.tt.bodySmall),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _create,
-                    icon: const Icon(LucideIcons.plus, size: 18),
-                    label: const Text('Create classroom'),
-                  ),
-                ),
-              ])
-            else
+              ]),
+            ] else
               OutlinedButton.icon(
                 onPressed: _join,
                 icon: const Icon(LucideIcons.key, size: 18),
@@ -99,6 +107,13 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
               onRetry: () => ref.invalidate(provider),
               builder: (all) {
                 final list = _filter(all);
+                if (list.isEmpty && teacherPending) {
+                  return const MessageBlock(
+                    'No classrooms yet. After an admin approves your teacher access, '
+                    'create a classroom and share its join code with your students.',
+                    icon: LucideIcons.bookOpen,
+                  );
+                }
                 if (list.isEmpty) {
                   return MessageBlock(
                     canCreate
