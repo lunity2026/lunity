@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../help/post_card.dart';
+import 'campus_update_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -100,8 +101,17 @@ class HomeScreen extends ConsumerWidget {
               SectionHeader('Upcoming event', actionLabel: 'View all', onAction: () => context.push('/clubs')),
               const _WeekCard(),
 
-              // Campus updates, as a horizontal row of cards
+              // Campus updates, as a horizontal row of cards.
+              // Teachers and admins get a "Post campus update" button; students and staff only read.
               const SectionHeader('Campus updates'),
+              if (canPostCampusUpdate(profile)) ...[
+                OutlinedButton.icon(
+                  onPressed: () => showCampusUpdateSheet(context, ref),
+                  icon: const Icon(LucideIcons.megaphone, size: 18),
+                  label: const Text('Post campus update'),
+                ),
+                const SizedBox(height: 12),
+              ],
               AsyncSection<List<CampusUpdate>>(
                 value: ref.watch(campusUpdatesProvider(5)),
                 onRetry: () => ref.invalidate(campusUpdatesProvider),
