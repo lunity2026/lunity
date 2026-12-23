@@ -21,8 +21,15 @@ class ClassroomDetailsScreen extends ConsumerStatefulWidget {
   ConsumerState<ClassroomDetailsScreen> createState() => _ClassroomDetailsScreenState();
 }
 
-class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen> {
+class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
+    with SingleTickerProviderStateMixin {
   RealtimeChannel? _live;
+
+  // 0 = Announcements, 1 = Discussions, 2 = Members. The post button depends on the tab.
+  late final TabController _tabs = TabController(length: 3, vsync: this)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
 
   @override
   void initState() {
@@ -43,14 +50,15 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
   @override
   void dispose() {
     if (_live != null) Supabase.instance.client.removeChannel(_live!);
+    _tabs.dispose();
     super.dispose();
   }
 
-  Future<void> _compose({required bool teacher}) async {
+  Future<void> _compose({required bool teacher, required String kind}) async {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _ClassPostSheet(classroomId: widget.classroomId, teacher: teacher),
+      builder: (_) => _ClassPostSheet(classroomId: widget.classroomId, teacher: teacher, initialKind: kind),
     );
     if (ok == true) ref.invalidate(classroomPostsProvider(widget.classroomId));
   }
@@ -72,10 +80,15 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
   Widget build(BuildContext context) {
     final uid = ref.watch(currentUserIdProvider);
     final room = ref.watch(classroomProvider(widget.classroomId));
+    final isMember = room.valueOrNull?.isMember ?? false;
+    final teacherHere = room.valueOrNull?.teacherId == uid;
+    final tab = _tabs.index;
+    // Announcements tab: only the teacher posts (New announcement).
+    // Discussions tab: everyone in the class can start a discussion.
+    // Members tab: no post button.
+    final showFab = isMember && (tab == 1 || (tab == 0 && teacherHere));
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
+    return Scaffold(
         appBar: BrandAppBar(
           title: Text(room.valueOrNull?.courseCode ?? 'Classroom'),
           actions: [
@@ -86,11 +99,11 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
               ),
           ],
         ),
-        floatingActionButton: (room.valueOrNull?.isMember ?? false)
+        floatingActionButton: showFab
             ? FloatingActionButton.extended(
-                onPressed: () => _compose(teacher: room.value!.teacherId == uid),
+                onPressed: () => _compose(teacher: teacherHere, kind: tab == 0 ? 'announcement' : 'discussion'),
                 icon: const Icon(LucideIcons.pencil),
-                label: Text(room.value!.teacherId == uid ? 'New announcement' : 'Start discussion'),
+                label: Text(tab == 0 ? 'New announcement' : 'Start discussion'),
               )
             : null,
         body: AsyncSection<Classroom>(
@@ -102,11 +115,14 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
             return NestedScrollView(
               headerSliverBuilder: (_, __) => [
                 SliverToBoxAdapter(child: _Header(room: c, isTeacher: isTeacher)),
-                const SliverToBoxAdapter(
-                  child: TabBar(tabs: [Tab(text: 'Announcements'), Tab(text: 'Discussions'), Tab(text: 'Members')]),
+                SliverToBoxAdapter(
+                  child: TabBar(
+                    controller: _tabs,
+                    tabs: const [Tab(text: 'Announcements'), Tab(text: 'Discussions'), Tab(text: 'Members')],
+                  ),
                 ),
               ],
-              body: TabBarView(children: [
+              body: TabBarView(controller: _tabs, children: [
                 _PostsTab(classroomId: c.id, kind: 'announcement', isTeacher: isTeacher),
                 _PostsTab(classroomId: c.id, kind: 'discussion', isTeacher: isTeacher),
                 MemberList(value: ref.watch(classroomMembersProvider(c.id))),
@@ -114,7 +130,6 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
             );
           },
         ),
-      ),
     );
   }
 }
@@ -285,9 +300,10 @@ class _ClassPostCard extends ConsumerWidget {
 }
 
 class _ClassPostSheet extends ConsumerStatefulWidget {
-  const _ClassPostSheet({required this.classroomId, required this.teacher});
+  const _ClassPostSheet({required this.classroomId, required this.teacher, this.initialKind});
   final String classroomId;
   final bool teacher;
+  final String? initialKind;
 
   @override
   ConsumerState<_ClassPostSheet> createState() => _ClassPostSheetState();
@@ -297,7 +313,7 @@ class _ClassPostSheetState extends ConsumerState<_ClassPostSheet> {
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _body = TextEditingController();
-  late String _kind = widget.teacher ? 'announcement' : 'discussion';
+  late String _kind = widget.teacher ? (widget.initialKind ?? 'announcement') : 'discussion';
   bool _pinned = false;
   bool _loading = false;
   PickedAttachment? _file;
