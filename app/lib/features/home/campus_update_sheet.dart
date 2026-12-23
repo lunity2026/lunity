@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/attachments.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -39,6 +40,7 @@ class _CampusUpdateSheetState extends ConsumerState<CampusUpdateSheet> {
   final _body = TextEditingController();
   String _category = 'Campus';
   bool _loading = false;
+  PickedAttachment? _file;
 
   static const _categories = ['Campus', 'Academic', 'Exams', 'Events', 'Library', 'Student Support', 'IT Services'];
 
@@ -53,7 +55,10 @@ class _CampusUpdateSheetState extends ConsumerState<CampusUpdateSheet> {
     if (!_form.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      await ref.read(campusRepositoryProvider).publish(title: _title.text, body: _body.text, category: _category);
+      final attachment = _file == null ? null : await _file!.upload(ref);
+      await ref
+          .read(campusRepositoryProvider)
+          .publish(title: _title.text, body: _body.text, category: _category, attachment: attachment);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -88,6 +93,8 @@ class _CampusUpdateSheetState extends ConsumerState<CampusUpdateSheet> {
               ),
               const SizedBox(height: 12),
               AppTextField(label: 'Details', controller: _body, maxLines: 4),
+              const SizedBox(height: 12),
+              AttachmentField(value: _file, enabled: !_loading, onChanged: (f) => setState(() => _file = f)),
               const SizedBox(height: AppTheme.pagePadding - 4),
               PrimaryButton(label: 'Publish to campus', icon: LucideIcons.megaphone, loading: _loading, onPressed: _submit),
             ]),

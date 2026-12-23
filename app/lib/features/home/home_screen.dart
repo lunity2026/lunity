@@ -228,20 +228,40 @@ class _UpdateCard extends StatelessWidget {
     return SizedBox(
       width: 250,
       child: Container(
-        padding: const EdgeInsets.all(14),
         decoration: softCardDecoration(context),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const IconTile(LucideIcons.megaphone, size: 36),
-            const SizedBox(width: 10),
-            Expanded(child: Text(update.category, style: t.labelMedium?.copyWith(color: context.cs.primary))),
-            Text(timeAgo(update.createdAt), style: t.labelSmall),
-          ]),
-          const SizedBox(height: 10),
-          Text(update.title, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 4),
-          Expanded(child: Text(update.body, style: t.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis)),
-        ]),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.push('/update/${update.id}'),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const IconTile(LucideIcons.megaphone, size: 36),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(update.category, style: t.labelMedium?.copyWith(color: context.cs.primary))),
+                  Text(timeAgo(update.createdAt), style: t.labelSmall),
+                ]),
+                const SizedBox(height: 10),
+                Text(update.title, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 4),
+                Expanded(child: Text(update.body, style: t.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                if (update.attachment != null)
+                  Row(children: [
+                    Icon(update.attachment!.isImage ? LucideIcons.image : LucideIcons.paperclip,
+                        size: 14, color: context.muted),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(update.attachment!.isImage ? 'Photo attached' : update.attachment!.name,
+                          style: t.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ]),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
