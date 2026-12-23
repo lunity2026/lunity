@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/env.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import 'role_screen.dart' show needsSixDigitId, staffIdPattern;
 
+/// Sign-up step 2 of 3: your details (the role was chosen on step 1).
+/// "Create account" signs up and goes to the 6-digit code (step 3).
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
 
@@ -23,6 +27,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _confirm = TextEditingController();
   bool _agreed = false;
   bool _hide = true;
+  bool _loading = false;
 
   @override
   void initState() {
@@ -41,29 +46,48 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     super.dispose();
   }
 
-  void _next() {
+  Future<void> _create() async {
     if (!_form.currentState!.validate()) return;
     if (!_agreed) {
       showError(context, 'Please accept the Terms of Use and Community Guidelines.');
       return;
     }
-    final draft = ref.read(signupDraftProvider);
-    ref.read(signupDraftProvider.notifier).set(draft.copyWith(
+    final draft = ref.read(signupDraftProvider).copyWith(
           fullName: _name.text.trim(),
           universityId: _uid.text.trim(),
           email: _email.text.trim().toLowerCase(),
           password: _password.text,
-        ));
-    context.push('/role');
+        );
+    ref.read(signupDraftProvider.notifier).set(draft);
+    setState(() => _loading = true);
+    try {
+      final needsCode = await ref.read(authRepositoryProvider).signUp(
+            fullName: draft.fullName,
+            universityId: draft.universityId,
+            email: draft.email,
+            password: draft.password,
+            requestedRole: draft.role,
+          );
+      // No code needed: the router sends the signed-in user to /home.
+      if (mounted && needsCode) context.push('/verify');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
+
+  void _back() => context.canPop() ? context.pop() : context.go('/signup');
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final role = ref.watch(signupDraftProvider).role;
+    final staffId = needsSixDigitId(role);
     return AuthScaffold(
-      onBack: () => context.go('/onboarding'),
-      step: 1,
-      eyebrow: 'Create your account',
+      onBack: _back,
+      step: 2,
+      eyebrow: 'Your details',
       title: 'Your campus journey\nstarts here.',
       subtitle: 'Tell us who you are. It takes less than a minute.',
       children: [
@@ -72,8 +96,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Your details', style: t.titleLarge),
-                const SizedBox(height: 20),
+                Row(children: [
+                  Expanded(child: Text('Your details', style: t.titleLarge)),
+                  StatusChip('Signing up as ${roleLabel(role).toLowerCase()}'),
+                  TextButton(onPressed: _back, child: const Text('Change')),
+                ]),
+                const SizedBox(height: 16),
                 AppTextField(
                   label: 'Full name',
                   controller: _name,
@@ -83,12 +111,21 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
-                  label: 'University ID',
+                  key: ValueKey('uid-$staffId'),
+                  label: staffId ? 'University ID (6 digits)' : 'University ID',
                   controller: _uid,
+                  hint: staffId ? '104512' : null,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  helper: 'Students: the ID on your student card. Teachers & staff: your 6-digit ID.',
-                  validator: (v) => (v == null || v.trim().length < 4) ? 'Enter your university ID' : null,
+                  maxLength: staffId ? 6 : null,
+                  helper: staffId
+                      ? '${roleLabel(role)} IDs are exactly 6 digits.'
+                      : 'Use the ID printed on your student card.',
+                  validator: (v) {
+                    final s = (v ?? '').trim();
+                    if (staffId) return staffIdPattern.hasMatch(s) ? null : 'Enter your 6-digit ${roleLabel(role).toLowerCase()} ID';
+                    return s.length < 4 ? 'Enter your university ID' : null;
+                  },
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
@@ -148,7 +185,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   title: Text('I agree to the Terms of Use and Community Guidelines.', style: t.bodySmall),
                 ),
                 const SizedBox(height: 12),
-                PrimaryButton(label: 'Continue to role selection', icon: LucideIcons.arrowRight, onPressed: _next),
+                PrimaryButton(label: 'Create account', icon: LucideIcons.arrowRight, loading: _loading, onPressed: _create),
                 const SizedBox(height: 12),
                 Center(
                   child: TextButton(onPressed: () => context.go('/login'), child: const Text('Already a member? Sign in')),

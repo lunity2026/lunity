@@ -125,7 +125,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
                     const SizedBox(height: 4),
                     Text('Update your university email or contact the Leading University IT office.', style: t.bodySmall),
                     const SizedBox(height: 8),
-                    OutlinedButton(onPressed: () => context.go('/signup'), child: const Text('Change email')),
+                    OutlinedButton(onPressed: () => context.go('/signup/details'), child: const Text('Change email')),
                   ],
                 ),
               ),

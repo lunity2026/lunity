@@ -18,8 +18,8 @@ class _RoleOption {
 }
 
 /// Teachers and staff sign up with a 6-digit university ID (the database checks this too).
-final _staffIdPattern = RegExp(r'^[0-9]{6}$');
-bool _needsSixDigitId(String role) => role == 'teacher' || role == 'staff';
+final staffIdPattern = RegExp(r'^[0-9]{6}$');
+bool needsSixDigitId(String role) => role == 'teacher' || role == 'staff';
 
 const _roles = [
   _RoleOption('student', LucideIcons.graduationCap, 'Connect, ask for help and join campus spaces.'),
@@ -28,91 +28,47 @@ const _roles = [
   _RoleOption('admin', LucideIcons.shieldCheck, 'Manage access, reports and campus safety.', enabled: false),
 ];
 
-class RoleScreen extends ConsumerStatefulWidget {
+/// Sign-up step 1 of 3: choose your role. Step 2 is your details (/signup/details).
+class RoleScreen extends ConsumerWidget {
   const RoleScreen({super.key});
 
   @override
-  ConsumerState<RoleScreen> createState() => _RoleScreenState();
-}
-
-class _RoleScreenState extends ConsumerState<RoleScreen> {
-  bool _loading = false;
-
-  /// Asks for a 6-digit ID when a teacher/staff draft has another format.
-  Future<bool> _fixStaffId() async {
-    final d = ref.read(signupDraftProvider);
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _StaffIdSheet(role: d.role, current: d.universityId),
-    );
-    if (id == null) return false;
-    ref.read(signupDraftProvider.notifier).set(ref.read(signupDraftProvider).copyWith(universityId: id));
-    return true;
-  }
-
-  Future<void> _continue() async {
-    var d = ref.read(signupDraftProvider);
-    if (d.email.isEmpty || d.password.isEmpty) {
-      context.go('/signup'); // draft lost (app restarted)
-      return;
-    }
-    if (_needsSixDigitId(d.role) && !_staffIdPattern.hasMatch(d.universityId.trim())) {
-      if (!await _fixStaffId()) return;
-      d = ref.read(signupDraftProvider);
-    }
-    setState(() => _loading = true);
-    try {
-      final needsCode = await ref.read(authRepositoryProvider).signUp(
-            fullName: d.fullName,
-            universityId: d.universityId,
-            email: d.email,
-            password: d.password,
-            requestedRole: d.role,
-          );
-      // No code needed: the router sends the signed-in user to /home.
-      if (mounted && needsCode) context.push('/verify');
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
     final selected = ref.watch(signupDraftProvider).role;
     return AuthScaffold(
-      onBack: () => context.pop(),
-      step: 2,
-      eyebrow: 'Access & permissions',
+      onBack: () => context.go('/onboarding'),
+      step: 1,
+      eyebrow: 'Create your account',
       title: 'A space for\neveryone.',
       subtitle: 'Choose the role that matches your university ID. Teachers can create classrooms right away.',
       children: [
         Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Your role on campus', style: t.titleLarge),
-              const SizedBox(height: 18),
-              // Admin stays a role in the app, it just isn't offered here.
-              for (final r in _roles.where((r) => r.enabled)) ...[
-                _RoleCard(
-                  option: r,
-                  selected: selected == r.value,
-                  onTap: r.enabled ? () => ref.read(signupDraftProvider.notifier).setRole(r.value) : null,
-                ),
-                const SizedBox(height: 12),
-              ],
-              const SizedBox(height: 8),
-              PrimaryButton(
-                label: 'Continue as ${selected.toLowerCase()}',
-                icon: LucideIcons.arrowRight,
-                loading: _loading,
-                onPressed: _continue,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Your role on campus', style: t.titleLarge),
+            const SizedBox(height: 18),
+            // Admin stays a role in the app, it just isn't offered here.
+            for (final r in _roles.where((r) => r.enabled)) ...[
+              _RoleCard(
+                option: r,
+                selected: selected == r.value,
+                onTap: r.enabled ? () => ref.read(signupDraftProvider.notifier).setRole(r.value) : null,
               ),
+              const SizedBox(height: 12),
             ],
-          ),
+            const SizedBox(height: 8),
+            PrimaryButton(
+              label: 'Continue as ${selected.toLowerCase()}',
+              icon: LucideIcons.arrowRight,
+              onPressed: () => context.push('/signup/details'),
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton(onPressed: () => context.go('/login'), child: const Text('Already a member? Sign in')),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -169,53 +125,3 @@ class _RoleCard extends StatelessWidget {
   }
 }
 
-
-/// Asks a teacher or staff member for their 6-digit university ID.
-class _StaffIdSheet extends StatefulWidget {
-  const _StaffIdSheet({required this.role, required this.current});
-  final String role;
-  final String current;
-
-  @override
-  State<_StaffIdSheet> createState() => _StaffIdSheetState();
-}
-
-class _StaffIdSheetState extends State<_StaffIdSheet> {
-  final _form = GlobalKey<FormState>();
-  late final _id = TextEditingController(text: widget.current.replaceAll(RegExp(r'[^0-9]'), ''));
-
-  @override
-  void dispose() {
-    _id.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
-        child: Form(
-          key: _form,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Your ${roleLabel(widget.role).toLowerCase()} ID', style: context.tt.titleLarge),
-            const SizedBox(height: 4),
-            Text('Teachers and staff use a 6-digit university ID, e.g. 104512.', style: context.tt.bodySmall),
-            const SizedBox(height: 16),
-            AppTextField(
-              label: 'University ID (6 digits)',
-              controller: _id,
-              hint: '104512',
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              validator: (v) => _staffIdPattern.hasMatch((v ?? '').trim()) ? null : 'Enter exactly 6 digits',
-            ),
-            const SizedBox(height: 16),
-            PrimaryButton(
-              label: 'Save and continue',
-              onPressed: () {
-                if (_form.currentState!.validate()) Navigator.pop(context, _id.text.trim());
-              },
-            ),
-          ]),
-        ),
-      );
-}

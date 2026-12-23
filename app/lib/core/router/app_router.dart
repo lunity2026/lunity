@@ -50,7 +50,7 @@ class _AuthRefresh extends ChangeNotifier {
   }
 }
 
-const _publicRoutes = {'/splash', '/onboarding', '/login', '/signup', '/role', '/verify'};
+const _publicRoutes = {'/splash', '/onboarding', '/login', '/signup', '/signup/details', '/role', '/verify'};
 
 /// Sign-in screens were designed in light mode only; keep them light.
 Widget _light(Widget child) => Theme(data: AppTheme.light(), child: child);
@@ -74,8 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, __) => PageTone(teal: true, child: const SplashScreen())),
       GoRoute(path: '/onboarding', builder: (_, __) => _light(const OnboardingScreen())),
       GoRoute(path: '/login', builder: (_, __) => _light(const LoginScreen())),
-      GoRoute(path: '/signup', builder: (_, __) => _light(const SignupScreen())),
-      GoRoute(path: '/role', builder: (_, __) => _light(const RoleScreen())),
+      // Sign-up: step 1 role, step 2 details, step 3 code.
+      GoRoute(path: '/signup', builder: (_, __) => _light(const RoleScreen())),
+      GoRoute(path: '/signup/details', builder: (_, __) => _light(const SignupScreen())),
+      GoRoute(path: '/role', redirect: (_, __) => '/signup'),
       GoRoute(path: '/verify', builder: (_, __) => _light(const VerifyScreen())),
 
       // Five bottom-nav tabs (each keeps its own scroll position).
