@@ -35,9 +35,11 @@ jobs:
           unzip -o -q /tmp/full.zip -d /tmp/x
           src=/tmp/x
           if [ -d /tmp/x/LUnity_Project ]; then src=/tmp/x/LUnity_Project; fi
+          rm -rf "$src/.github"
           cp -a "$src"/. .
-          # Old repository links -> this repository
-          grep -rl 'petconnectui/lunity' . --exclude-dir=.git | xargs -r sed -i 's#petconnectui/lunity#lunity2026/lunity#g'
+          # Old repository links -> this repository (never touch workflow files)
+          old='petconnect''ui/lunity'
+          grep -rl "$old" . --exclude-dir=.git --exclude-dir=.github | xargs -r sed -i "s#$old#lunity2026/lunity#g"
           git config user.name "lunity2026"
           git config user.email "lunity2026@gmail.com"
           git add -A
