@@ -1,0 +1,15 @@
+# Build output and local tool folders
+build/
+.dart_tool/
+.idea/
+.vscode/
+*.iml
+*.zip
+
+# Supabase keys (each member keeps their own copy)
+env.json
+.env
+
+# Android signing
+*.jks
+key.properties

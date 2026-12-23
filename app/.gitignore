@@ -1,0 +1,13 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+*.iml
+.idea/
+.env
+*.jks
+key.properties
+
+# Supabase keys (each member keeps their own copy)
+env.json
