@@ -1,0 +1,36 @@
+name: Extract uploaded project zip
+
+# Unpacks a project .zip uploaded through the GitHub website into the repository,
+# then removes the zip. Runs whenever a .zip file is pushed.
+on:
+  push:
+    paths: ['**.zip']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip into the repository
+        run: |
+          set -e
+          z=$(git ls-files '*.zip' | head -1)
+          if [ -z "$z" ]; then echo "No zip found"; exit 0; fi
+          rm -rf /tmp/x && mkdir -p /tmp/x
+          unzip -o -q "$z" -d /tmp/x
+          src=/tmp/x
+          if [ -d /tmp/x/LUnity_Project ]; then src=/tmp/x/LUnity_Project; fi
+          git rm -q "$z"
+          cp -a "$src"/. .
+          # Old repository links -> this repository
+          grep -rl 'petconnectui/lunity' . --exclude-dir=.git | xargs -r sed -i 's#petconnectui/lunity#lunity2026/lunity#g'
+          git config user.name "lunity2026"
+          git config user.email "lunity2026@gmail.com"
+          git add -A
+          git commit -m "Add LUnity project files (extracted from zip)"
+          git push
