@@ -17,10 +17,14 @@ class _RoleOption {
   final bool enabled;
 }
 
+/// Teachers and staff sign up with a 6-digit university ID (the database checks this too).
+final _staffIdPattern = RegExp(r'^[0-9]{6}$');
+bool _needsSixDigitId(String role) => role == 'teacher' || role == 'staff';
+
 const _roles = [
   _RoleOption('student', LucideIcons.graduationCap, 'Connect, ask for help and join campus spaces.'),
-  _RoleOption('teacher', LucideIcons.bookOpen, 'Create classrooms and guide discussions.'),
-  _RoleOption('staff', LucideIcons.briefcase, 'Share service updates and support students.'),
+  _RoleOption('teacher', LucideIcons.bookOpen, 'Create classrooms and guide discussions. Uses a 6-digit university ID.'),
+  _RoleOption('staff', LucideIcons.briefcase, 'Share service updates and support students. Uses a 6-digit university ID.'),
   _RoleOption('admin', LucideIcons.shieldCheck, 'Manage access, reports and campus safety.', enabled: false),
 ];
 
@@ -34,11 +38,28 @@ class RoleScreen extends ConsumerStatefulWidget {
 class _RoleScreenState extends ConsumerState<RoleScreen> {
   bool _loading = false;
 
-  Future<void> _continue() async {
+  /// Asks for a 6-digit ID when a teacher/staff draft has another format.
+  Future<bool> _fixStaffId() async {
     final d = ref.read(signupDraftProvider);
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _StaffIdSheet(role: d.role, current: d.universityId),
+    );
+    if (id == null) return false;
+    ref.read(signupDraftProvider.notifier).set(ref.read(signupDraftProvider).copyWith(universityId: id));
+    return true;
+  }
+
+  Future<void> _continue() async {
+    var d = ref.read(signupDraftProvider);
     if (d.email.isEmpty || d.password.isEmpty) {
       context.go('/signup'); // draft lost (app restarted)
       return;
+    }
+    if (_needsSixDigitId(d.role) && !_staffIdPattern.hasMatch(d.universityId.trim())) {
+      if (!await _fixStaffId()) return;
+      d = ref.read(signupDraftProvider);
     }
     setState(() => _loading = true);
     try {
@@ -146,4 +167,55 @@ class _RoleCard extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Asks a teacher or staff member for their 6-digit university ID.
+class _StaffIdSheet extends StatefulWidget {
+  const _StaffIdSheet({required this.role, required this.current});
+  final String role;
+  final String current;
+
+  @override
+  State<_StaffIdSheet> createState() => _StaffIdSheetState();
+}
+
+class _StaffIdSheetState extends State<_StaffIdSheet> {
+  final _form = GlobalKey<FormState>();
+  late final _id = TextEditingController(text: widget.current.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  @override
+  void dispose() {
+    _id.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+        child: Form(
+          key: _form,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Your ${roleLabel(widget.role).toLowerCase()} ID', style: context.tt.titleLarge),
+            const SizedBox(height: 4),
+            Text('Teachers and staff use a 6-digit university ID, e.g. 104512.', style: context.tt.bodySmall),
+            const SizedBox(height: 16),
+            AppTextField(
+              label: 'University ID (6 digits)',
+              controller: _id,
+              hint: '104512',
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              validator: (v) => _staffIdPattern.hasMatch((v ?? '').trim()) ? null : 'Enter exactly 6 digits',
+            ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: 'Save and continue',
+              onPressed: () {
+                if (_form.currentState!.validate()) Navigator.pop(context, _id.text.trim());
+              },
+            ),
+          ]),
+        ),
+      );
 }

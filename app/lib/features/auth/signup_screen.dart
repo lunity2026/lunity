@@ -87,7 +87,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _uid,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  helper: 'Use the ID printed on your student card.',
+                  helper: 'Students: the ID on your student card. Teachers & staff: your 6-digit ID.',
                   validator: (v) => (v == null || v.trim().length < 4) ? 'Enter your university ID' : null,
                 ),
                 const SizedBox(height: 16),
