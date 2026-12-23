@@ -415,17 +415,36 @@ class SpaceMember {
 }
 
 class CampusUpdate {
-  const CampusUpdate({required this.id, required this.title, required this.body, required this.category, required this.createdAt});
+  const CampusUpdate({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.category,
+    required this.createdAt,
+    this.createdById,
+    this.authorName,
+    this.authorRole,
+    this.attachment,
+  });
   final String id, title, body, category;
   final DateTime createdAt;
+  final String? createdById, authorName, authorRole;
+  final Attachment? attachment;
 
-  factory CampusUpdate.fromMap(Map<String, dynamic> m) => CampusUpdate(
-        id: m['id'] as String,
-        title: m['title'] as String,
-        body: (m['body'] as String?) ?? '',
-        category: (m['category'] as String?) ?? 'Campus',
-        createdAt: _dt(m['created_at']),
-      );
+  factory CampusUpdate.fromMap(Map<String, dynamic> m) {
+    final author = m['author'] as Map<String, dynamic>?;
+    return CampusUpdate(
+      id: m['id'] as String,
+      title: m['title'] as String,
+      body: (m['body'] as String?) ?? '',
+      category: (m['category'] as String?) ?? 'Campus',
+      createdAt: _dt(m['created_at']),
+      createdById: m['created_by'] as String?,
+      authorName: author?['full_name'] as String?,
+      authorRole: author?['role'] as String?,
+      attachment: Attachment.fromMap(m),
+    );
+  }
 }
 
 class AppNotification {

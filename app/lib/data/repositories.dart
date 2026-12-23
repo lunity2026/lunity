@@ -316,14 +316,30 @@ class PostsRepository extends _Repo {
 class CampusRepository extends _Repo {
   CampusRepository(super.c, super.cache);
 
+  static const _updateColumns = '*, author:profiles(full_name, role)';
+
   Future<List<CampusUpdate>> updates({int limit = 3}) async {
     final rows = await cached('updates_$limit',
-        () async => await c.from('campus_updates').select().order('created_at', ascending: false).limit(limit));
+        () async => await c.from('campus_updates').select(_updateColumns).order('created_at', ascending: false).limit(limit));
     return rows.map(CampusUpdate.fromMap).toList();
   }
 
-  Future<void> publish({required String title, required String body, required String category}) =>
-      c.from('campus_updates').insert({'title': title.trim(), 'body': body.trim(), 'category': category, 'created_by': uid});
+  Future<CampusUpdate> updateById(String id) async {
+    final row = await c.from('campus_updates').select(_updateColumns).eq('id', id).single();
+    return CampusUpdate.fromMap(row);
+  }
+
+  Future<void> publish({required String title, required String body, required String category, Attachment? attachment}) =>
+      c.from('campus_updates').insert({
+        'title': title.trim(),
+        'body': body.trim(),
+        'category': category,
+        'created_by': uid,
+        ..._attachmentColumns(attachment),
+      });
+
+  /// Author (teacher) or admin only; the database checks this.
+  Future<void> deleteUpdate(String id) => c.from('campus_updates').delete().eq('id', id);
 }
 
 // =====================================================================

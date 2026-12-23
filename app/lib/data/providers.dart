@@ -62,6 +62,9 @@ final demoSeedProvider = FutureProvider<void>((ref) async {
 final campusUpdatesProvider = FutureProvider.family<List<CampusUpdate>, int>(
   (ref, limit) => ref.watch(campusRepositoryProvider).updates(limit: limit),
 );
+final campusUpdateProvider = FutureProvider.autoDispose.family<CampusUpdate, String>(
+  (ref, id) => ref.watch(campusRepositoryProvider).updateById(id),
+);
 final latestNotificationProvider = FutureProvider<AppNotification?>((ref) async {
   final all = await ref.watch(notificationsProvider.future);
   return all.isEmpty ? null : all.first;
