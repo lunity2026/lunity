@@ -1,7 +1,8 @@
 name: Extract uploaded project zip
 
-# Unpacks a project .zip uploaded through the GitHub website into the repository,
-# then removes the zip. Runs whenever a .zip file is pushed.
+# Unpacks a project zip uploaded through the GitHub website into the repository,
+# then removes the zip. A big zip can be uploaded in pieces named
+# lunity_part00.zip, lunity_part01.zip, ... (they are joined back together first).
 on:
   push:
     paths: ['**.zip']
@@ -19,13 +20,21 @@ jobs:
       - name: Unzip into the repository
         run: |
           set -e
-          z=$(git ls-files '*.zip' | head -1)
-          if [ -z "$z" ]; then echo "No zip found"; exit 0; fi
+          parts=$(git ls-files 'lunity_part*.zip' | sort)
+          single=$(git ls-files '*.zip' | grep -v '^lunity_part' | head -1 || true)
+          if [ -n "$parts" ]; then
+            cat $parts > /tmp/full.zip
+            git rm -q $parts
+          elif [ -n "$single" ]; then
+            cp "$single" /tmp/full.zip
+            git rm -q "$single"
+          else
+            echo "No zip found"; exit 0
+          fi
           rm -rf /tmp/x && mkdir -p /tmp/x
-          unzip -o -q "$z" -d /tmp/x
+          unzip -o -q /tmp/full.zip -d /tmp/x
           src=/tmp/x
           if [ -d /tmp/x/LUnity_Project ]; then src=/tmp/x/LUnity_Project; fi
-          git rm -q "$z"
           cp -a "$src"/. .
           # Old repository links -> this repository
           grep -rl 'petconnectui/lunity' . --exclude-dir=.git | xargs -r sed -i 's#petconnectui/lunity#lunity2026/lunity#g'
