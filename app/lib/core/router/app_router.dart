@@ -33,6 +33,7 @@ import '../../features/settings/blocked_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/home/campus_update_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
@@ -108,6 +109,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/chat/:id', builder: (_, s) => PageTone(child: ChatScreen(conversationId: s.pathParameters['id']!))),
       GoRoute(path: '/requests', builder: (_, __) => PageTone(child: const MessageRequestsScreen())),
       GoRoute(path: '/notifications', builder: (_, __) => PageTone(child: const NotificationsScreen())),
+      GoRoute(path: '/update/:id', builder: (_, s) => PageTone(child: CampusUpdateScreen(updateId: s.pathParameters['id']!))),
       GoRoute(path: '/settings', builder: (_, __) => PageTone(child: const SettingsScreen())),
       GoRoute(path: '/blocked', builder: (_, __) => PageTone(child: const BlockedScreen())),
       GoRoute(path: '/admin', builder: (_, __) => PageTone(child: const AdminScreen())),
