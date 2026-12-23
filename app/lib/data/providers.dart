@@ -139,6 +139,9 @@ final clubEventsProvider = FutureProvider.autoDispose.family<List<ClubEvent>, St
 final clubMembersProvider = FutureProvider.autoDispose.family<List<SpaceMember>, String>(
   (ref, id) => ref.watch(clubRepositoryProvider).members(id),
 );
+final clubInviteProvider = FutureProvider.autoDispose.family<ClubInvite?, String>(
+  (ref, clubId) => ref.watch(clubRepositoryProvider).myInvite(clubId),
+);
 
 // ---- People ----
 final followingIdsProvider = FutureProvider<Set<String>>((ref) {

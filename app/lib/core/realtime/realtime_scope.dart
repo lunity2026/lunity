@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../utils/notification_routes.dart';
 import '../settings/app_settings.dart';
 import '../theme/app_theme.dart';
 
@@ -70,6 +71,16 @@ class _RealtimeScopeState extends ConsumerState<RealtimeScope> {
           filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: uid),
           callback: _onNotification,
         )
+        // Read / unread changes (e.g. from another device) keep the badge in sync.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'notifications',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: uid),
+          callback: (_) {
+            if (mounted) ref.invalidate(notificationsProvider);
+          },
+        )
         .subscribe();
   }
 
@@ -79,7 +90,26 @@ class _RealtimeScopeState extends ConsumerState<RealtimeScope> {
     final row = payload.newRecord;
     final type = row['type'] as String? ?? '';
     final data = (row['data'] as Map?)?.cast<String, dynamic>() ?? const {};
-    if (type == 'message') ref.invalidate(conversationsProvider);
+    if (type == 'message' || type == 'message_request') ref.invalidate(conversationsProvider);
+    // Keep the screens behind the notification fresh too.
+    if (data['club_id'] != null) {
+      ref.invalidate(clubsProvider);
+      ref.invalidate(clubProvider(data['club_id'].toString()));
+      ref.invalidate(clubMembersProvider(data['club_id'].toString()));
+      ref.invalidate(clubInviteProvider(data['club_id'].toString()));
+    }
+    if (data['community_id'] != null) {
+      ref.invalidate(communitiesProvider);
+      ref.invalidate(communityMembersProvider(data['community_id'].toString()));
+    }
+    if (type == 'follow') ref.invalidate(followingIdsProvider);
+
+    String? target;
+    try {
+      target = notificationRoute(AppNotification.fromMap(row.cast<String, dynamic>()));
+    } catch (_) {
+      target = null;
+    }
 
     // In-app alert, unless the user is already looking at that chat or turned alerts off.
     if (!ref.read(boolPrefProvider(prefInAppAlerts))) return;
@@ -93,7 +123,7 @@ class _RealtimeScopeState extends ConsumerState<RealtimeScope> {
       ..showSnackBar(SnackBar(
         duration: const Duration(seconds: 4),
         content: Row(children: [
-          Icon(type == 'message' ? LucideIcons.messageCircle : LucideIcons.bell, size: 18, color: context.cs.onInverseSurface),
+          Icon(notificationIcon(type), size: 18, color: context.cs.onInverseSurface),
           const SizedBox(width: 10),
           Expanded(
             child: Text('${row['title'] ?? ''}${(row['body'] ?? '') == '' ? '' : '\n${row['body']}'}',
@@ -102,13 +132,7 @@ class _RealtimeScopeState extends ConsumerState<RealtimeScope> {
         ]),
         action: SnackBarAction(
           label: 'Open',
-          onPressed: () {
-            if (type == 'message' && data['conversation_id'] != null) {
-              router.push('/chat/${data['conversation_id']}');
-            } else {
-              router.push('/notifications');
-            }
-          },
+          onPressed: () => router.push(target ?? '/notifications'),
         ),
       ));
   }

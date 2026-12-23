@@ -563,6 +563,23 @@ class ClubRepository extends _Repo {
   Future<void> approve(String clubId, String userId) =>
       c.from('club_members').update({'status': 'active'}).match({'club_id': clubId, 'user_id': userId});
 
+  /// Officers: turn down a join request (the person is notified).
+  Future<void> decline(String clubId, String userId) =>
+      c.from('club_members').delete().match({'club_id': clubId, 'user_id': userId, 'status': 'pending'});
+
+  /// Officers: invite someone to the club (they get a notification).
+  Future<void> invite(String clubId, String userId) =>
+      c.rpc('invite_to_club', params: {'p_club': clubId, 'p_user': userId});
+
+  /// My invitation to this club that I have not answered yet, if any.
+  Future<ClubInvite?> myInvite(String clubId) async {
+    final rows = await c.rpc('my_club_invite', params: {'p_club': clubId}) as List;
+    return rows.isEmpty ? null : ClubInvite.fromMap((rows.first as Map).cast<String, dynamic>());
+  }
+
+  Future<void> respondInvite(String inviteId, bool accept) =>
+      c.rpc('respond_club_invite', params: {'p_invite': inviteId, 'p_accept': accept});
+
   Future<Set<String>> _myRsvps() async {
     final rows = await c.from('event_rsvps').select('event_id').eq('user_id', uid);
     return rows.map((r) => r['event_id'] as String).toSet();
@@ -696,10 +713,11 @@ class ChatRepository extends _Repo {
 class NotificationRepository extends _Repo {
   NotificationRepository(super.c, super.cache);
 
-  Future<List<AppNotification>> list({int limit = 60}) async {
+  Future<List<AppNotification>> list({int limit = 80}) async {
     final rows = await cached('notifications_$limit', () async => await c
         .from('notifications')
-        .select()
+        // The sender's name and photo (notifications has two links to profiles, so name the one we want).
+        .select('*, actor:profiles!notifications_actor_id_fkey(full_name, avatar_url)')
         .eq('user_id', uid)
         .order('created_at', ascending: false)
         .limit(limit));
@@ -708,6 +726,8 @@ class NotificationRepository extends _Repo {
 
   Future<void> markRead(String id) =>
       c.from('notifications').update({'read_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
+
+  Future<void> markUnread(String id) => c.from('notifications').update({'read_at': null}).eq('id', id);
 
   Future<void> markAllRead() => c
       .from('notifications')

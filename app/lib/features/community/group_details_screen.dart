@@ -14,8 +14,9 @@ import '../network/member_list.dart';
 import 'community_screen.dart';
 
 class GroupDetailsScreen extends ConsumerWidget {
-  const GroupDetailsScreen({super.key, required this.communityId});
+  const GroupDetailsScreen({super.key, required this.communityId, this.initialTab = 0});
   final String communityId;
+  final int initialTab; // 1 = Members (opened from a join-request notification)
 
   Future<void> _compose(BuildContext context, WidgetRef ref) async {
     final ok = await showModalBottomSheet<bool>(
@@ -34,6 +35,7 @@ class GroupDetailsScreen extends ConsumerWidget {
 
     return DefaultTabController(
       length: 2,
+      initialIndex: initialTab,
       child: Scaffold(
         appBar: BrandAppBar(title: Text(g?.name ?? 'Community')),
         floatingActionButton: (g?.isMember ?? false)
@@ -124,6 +126,17 @@ class GroupDetailsScreen extends ConsumerWidget {
                         try {
                           await ref.read(communityRepositoryProvider).approve(c.id, m.profile.id);
                           ref.invalidate(communityMembersProvider(c.id));
+                        } catch (e) {
+                          if (context.mounted) showError(context, e);
+                        }
+                      }
+                    : null,
+                onDecline: c.canModerate
+                    ? (m) async {
+                        try {
+                          await ref.read(communityRepositoryProvider).remove(c.id, m.profile.id);
+                          ref.invalidate(communityMembersProvider(c.id));
+                          if (context.mounted) showSuccess(context, 'Request declined');
                         } catch (e) {
                           if (context.mounted) showError(context, e);
                         }

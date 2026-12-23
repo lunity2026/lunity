@@ -9,11 +9,12 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 
 /// Members of a classroom, community or club, with role chips and online dots.
-/// [onApprove] shows an Approve button on pending members (for moderators).
+/// [onApprove] / [onDecline] show Approve / Decline on pending members (for moderators).
 class MemberList extends ConsumerWidget {
-  const MemberList({super.key, required this.value, this.onApprove, this.shrinkWrap = false});
+  const MemberList({super.key, required this.value, this.onApprove, this.onDecline, this.shrinkWrap = false});
   final AsyncValue<List<SpaceMember>> value;
   final Future<void> Function(SpaceMember m)? onApprove;
+  final Future<void> Function(SpaceMember m)? onDecline;
   final bool shrinkWrap;
 
   @override
@@ -52,7 +53,15 @@ class MemberList extends ConsumerWidget {
       title: Text(m.profile.fullName, style: context.tt.titleMedium),
       subtitle: Text(m.profile.designation ?? m.profile.meta, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: approve
-          ? FilledButton(onPressed: () => onApprove!(m), child: const Text('Approve'))
+          ? Row(mainAxisSize: MainAxisSize.min, children: [
+              if (onDecline != null)
+                IconButton(
+                  tooltip: 'Decline',
+                  onPressed: () => onDecline!(m),
+                  icon: Icon(LucideIcons.x, size: 20, color: context.muted),
+                ),
+              FilledButton(onPressed: () => onApprove!(m), child: const Text('Approve')),
+            ])
           : (special ? StatusChip(m.role[0].toUpperCase() + m.role.substring(1)) : null),
     );
   }

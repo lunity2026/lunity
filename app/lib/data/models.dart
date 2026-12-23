@@ -456,22 +456,61 @@ class AppNotification {
     required this.createdAt,
     this.data = const {},
     this.readAt,
+    this.actorId,
+    this.actorName,
+    this.actorAvatar,
   });
   final String id, type, title, subtitle;
   final DateTime createdAt;
   final DateTime? readAt;
   final Map<String, dynamic> data;
 
+  /// Who caused it (null for system and admin notices).
+  final String? actorId, actorName, actorAvatar;
+
   bool get isRead => readAt != null;
 
-  factory AppNotification.fromMap(Map<String, dynamic> m) => AppNotification(
+  AppNotification copyWith({DateTime? readAt, bool clearRead = false}) => AppNotification(
+        id: id,
+        type: type,
+        title: title,
+        subtitle: subtitle,
+        createdAt: createdAt,
+        data: data,
+        readAt: clearRead ? null : (readAt ?? this.readAt),
+        actorId: actorId,
+        actorName: actorName,
+        actorAvatar: actorAvatar,
+      );
+
+  factory AppNotification.fromMap(Map<String, dynamic> m) {
+    final actor = m['actor'] as Map<String, dynamic>?;
+    return AppNotification(
+      id: m['id'] as String,
+      type: (m['type'] as String?) ?? 'info',
+      title: m['title'] as String,
+      subtitle: (m['body'] as String?) ?? '',
+      createdAt: _dt(m['created_at']),
+      readAt: _dtOrNull(m['read_at']),
+      data: ((m['data'] as Map?) ?? const {}).cast<String, dynamic>(),
+      actorId: m['actor_id'] as String?,
+      actorName: actor?['full_name'] as String?,
+      actorAvatar: actor?['avatar_url'] as String?,
+    );
+  }
+}
+
+/// A club invitation waiting for my answer.
+class ClubInvite {
+  const ClubInvite({required this.id, required this.invitedByName, required this.createdAt});
+  final String id;
+  final String? invitedByName;
+  final DateTime createdAt;
+
+  factory ClubInvite.fromMap(Map<String, dynamic> m) => ClubInvite(
         id: m['id'] as String,
-        type: (m['type'] as String?) ?? 'info',
-        title: m['title'] as String,
-        subtitle: (m['body'] as String?) ?? '',
+        invitedByName: m['invited_by_name'] as String?,
         createdAt: _dt(m['created_at']),
-        readAt: _dtOrNull(m['read_at']),
-        data: ((m['data'] as Map?) ?? const {}).cast<String, dynamic>(),
       );
 }
 

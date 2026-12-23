@@ -14,8 +14,15 @@ import '../network/member_list.dart';
 import 'club_list_screen.dart';
 
 class ClubDetailsScreen extends ConsumerWidget {
-  const ClubDetailsScreen({super.key, required this.clubId});
+  const ClubDetailsScreen({super.key, required this.clubId, this.initialTab = 0});
   final String clubId;
+  final int initialTab; // 2 = Members (opened from a join-request notification)
+
+  Future<void> _invite(BuildContext context, Club c) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => _InviteSheet(club: c),
+      );
 
   Future<void> _newEvent(BuildContext context, WidgetRef ref) async {
     final ok = await showModalBottomSheet<bool>(
@@ -46,8 +53,19 @@ class ClubDetailsScreen extends ConsumerWidget {
 
     return DefaultTabController(
       length: 3,
+      initialIndex: initialTab,
       child: Scaffold(
-        appBar: BrandAppBar(title: Text(c?.name ?? 'Club')),
+        appBar: BrandAppBar(
+          title: Text(c?.name ?? 'Club'),
+          actions: [
+            if (c != null && !c.awaitingApproval && (c.isOfficer || (me?.isAdmin ?? false)))
+              IconButton(
+                tooltip: 'Invite people',
+                icon: const Icon(LucideIcons.userPlus),
+                onPressed: () => _invite(context, c),
+              ),
+          ],
+        ),
         floatingActionButton: c == null || !c.isMember
             ? null
             : FloatingActionButton.extended(
@@ -103,6 +121,7 @@ class ClubDetailsScreen extends ConsumerWidget {
                         if (c.isMember) const StatusChip('Membership · Active'),
                       ]),
                       const SizedBox(height: 12),
+                      if (!c.isMember) _InviteBanner(club: c),
                       ClubJoinButton(club: c, expand: true),
                     ]),
                   ),
@@ -122,6 +141,18 @@ class ClubDetailsScreen extends ConsumerWidget {
                         try {
                           await ref.read(clubRepositoryProvider).approve(c.id, m.profile.id);
                           ref.invalidate(clubMembersProvider(c.id));
+                          ref.invalidate(clubProvider(c.id));
+                        } catch (e) {
+                          if (context.mounted) showError(context, e);
+                        }
+                      }
+                    : null,
+                onDecline: c.isOfficer
+                    ? (m) async {
+                        try {
+                          await ref.read(clubRepositoryProvider).decline(c.id, m.profile.id);
+                          ref.invalidate(clubMembersProvider(c.id));
+                          if (context.mounted) showSuccess(context, 'Request declined');
                         } catch (e) {
                           if (context.mounted) showError(context, e);
                         }
@@ -356,4 +387,172 @@ class _EventSheetState extends ConsumerState<_EventSheet> {
           ),
         ),
       );
+}
+
+
+/// "You're invited" card with Accept / Decline, shown to the invited person.
+class _InviteBanner extends ConsumerStatefulWidget {
+  const _InviteBanner({required this.club});
+  final Club club;
+
+  @override
+  ConsumerState<_InviteBanner> createState() => _InviteBannerState();
+}
+
+class _InviteBannerState extends ConsumerState<_InviteBanner> {
+  bool _busy = false;
+
+  Future<void> _answer(ClubInvite inv, bool accept) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(clubRepositoryProvider).respondInvite(inv.id, accept);
+      ref.invalidate(clubInviteProvider(widget.club.id));
+      ref.invalidate(clubProvider(widget.club.id));
+      ref.invalidate(clubMembersProvider(widget.club.id));
+      ref.invalidate(clubsProvider);
+      ref.invalidate(notificationsProvider);
+      if (mounted) showSuccess(context, accept ? 'Welcome to ${widget.club.name}!' : 'Invitation declined');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inv = ref.watch(clubInviteProvider(widget.club.id)).valueOrNull;
+    if (inv == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.cs.primaryContainer.withValues(alpha: context.isDark ? 1 : 0.6),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(LucideIcons.mailOpen, size: 18, color: context.cs.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('${inv.invitedByName ?? 'A club officer'} invited you to join',
+                style: context.tt.titleSmall),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _busy ? null : () => _answer(inv, false),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
+              child: const Text('Decline'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              onPressed: _busy ? null : () => _answer(inv, true),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
+              child: const Text('Accept'),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Officers: search people and send club invitations.
+class _InviteSheet extends ConsumerStatefulWidget {
+  const _InviteSheet({required this.club});
+  final Club club;
+
+  @override
+  ConsumerState<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends ConsumerState<_InviteSheet> {
+  String _query = '';
+  List<Profile> _results = const [];
+  bool _loading = false;
+  final Set<String> _sent = {};
+  final Set<String> _sending = {};
+
+  Future<void> _search(String q) async {
+    setState(() => _query = q.trim());
+    if (_query.length < 2) {
+      setState(() => _results = const []);
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      final r = await ref.read(profileRepositoryProvider).people(query: _query, limit: 20);
+      if (mounted && q.trim() == _query) setState(() => _results = r);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _invite(Profile p) async {
+    setState(() => _sending.add(p.id));
+    try {
+      await ref.read(clubRepositoryProvider).invite(widget.club.id, p.id);
+      if (mounted) setState(() => _sent.add(p.id));
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _sending.remove(p.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final members = {
+      for (final m in ref.watch(clubMembersProvider(widget.club.id)).valueOrNull ?? const <SpaceMember>[])
+        if (m.status == 'active') m.profile.id
+    };
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.7,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Invite to ${widget.club.name}', style: context.tt.titleLarge),
+          const SizedBox(height: 4),
+          Text('They get a notification and can accept or decline.', style: context.tt.bodySmall),
+          const SizedBox(height: 14),
+          SearchField(hint: 'Search by name or department', autofocus: true, onChanged: _search),
+          const SizedBox(height: 10),
+          if (_loading) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: _query.length < 2
+                ? Center(child: Text('Type at least 2 letters to search.', style: context.tt.bodySmall))
+                : (_results.isEmpty && !_loading)
+                    ? Center(child: Text('No one found.', style: context.tt.bodySmall))
+                    : ListView(children: [
+                        for (final p in _results)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: InitialsAvatar(name: p.fullName, imageUrl: p.avatarUrl),
+                            title: Text(p.fullName, style: context.tt.titleSmall),
+                            subtitle: Text(p.designation ?? p.meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            trailing: members.contains(p.id)
+                                ? const StatusChip('Member')
+                                : _sent.contains(p.id)
+                                    ? const StatusChip('Invited')
+                                    : FilledButton(
+                                        onPressed: _sending.contains(p.id) ? null : () => _invite(p),
+                                        style: FilledButton.styleFrom(
+                                            minimumSize: const Size(0, 36),
+                                            padding: const EdgeInsets.symmetric(horizontal: 14)),
+                                        child: const Text('Invite'),
+                                      ),
+                          ),
+                      ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }

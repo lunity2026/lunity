@@ -98,9 +98,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/space-post/:id',
           builder: (_, s) => PageTone(child: PostDetailsScreen(postId: s.pathParameters['id']!, spacePost: true))),
       GoRoute(path: '/classroom/:id', builder: (_, s) => PageTone(child: ClassroomDetailsScreen(classroomId: s.pathParameters['id']!))),
-      GoRoute(path: '/group/:id', builder: (_, s) => PageTone(child: GroupDetailsScreen(communityId: s.pathParameters['id']!))),
+      GoRoute(
+          path: '/group/:id',
+          builder: (_, s) => PageTone(
+              child: GroupDetailsScreen(
+                  communityId: s.pathParameters['id']!, initialTab: s.uri.queryParameters['tab'] == 'members' ? 1 : 0))),
       GoRoute(path: '/clubs', builder: (_, __) => PageTone(child: const ClubListScreen())),
-      GoRoute(path: '/club/:id', builder: (_, s) => PageTone(child: ClubDetailsScreen(clubId: s.pathParameters['id']!))),
+      GoRoute(
+          path: '/club/:id',
+          builder: (_, s) => PageTone(
+              child: ClubDetailsScreen(clubId: s.pathParameters['id']!, initialTab: s.uri.queryParameters['tab'] == 'members' ? 2 : 0))),
       GoRoute(path: '/profile/:id', builder: (_, s) => PageTone(child: UserProfileScreen(userId: s.pathParameters['id']!))),
       GoRoute(path: '/edit-profile', builder: (_, __) => PageTone(child: const EditProfileScreen())),
       GoRoute(path: '/complete-profile', builder: (_, __) => PageTone(child: const EditProfileScreen(setup: true))),

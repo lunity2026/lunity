@@ -5,62 +5,98 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/notification_routes.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 
-IconData _iconFor(String type) {
-  switch (type) {
-    case 'follow':
-      return LucideIcons.userPlus;
-    case 'message':
-      return LucideIcons.messageCircle;
-    case 'reply':
-      return LucideIcons.messageSquare;
-    case 'announcement':
-      return LucideIcons.megaphone;
-    case 'event':
-      return LucideIcons.calendarCheck;
-    case 'role':
-      return LucideIcons.shieldCheck;
-    case 'club':
-    case 'club_request':
-      return LucideIcons.camera;
-    case 'warning':
-      return LucideIcons.alertTriangle;
-    case 'report_update':
-      return LucideIcons.shieldCheck;
-    default:
-      return LucideIcons.bell;
+/// Kept for older imports: where a notification takes you when tapped.
+String? routeFor(AppNotification n) => notificationRoute(n);
+
+/// Marks one notification read or unread and refreshes the list and badge.
+Future<void> _setRead(BuildContext context, WidgetRef ref, AppNotification n, bool read) async {
+  try {
+    final repo = ref.read(notificationRepositoryProvider);
+    read ? await repo.markRead(n.id) : await repo.markUnread(n.id);
+    ref.invalidate(notificationsProvider);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
   }
 }
 
-/// Where a notification takes you when tapped.
-String? routeFor(AppNotification n) {
-  final d = n.data;
-  if (d['conversation_id'] != null) return '/chat/${d['conversation_id']}';
-  if (d['post_id'] != null) return '/post/${d['post_id']}';
-  if (d['classroom_id'] != null) return '/classroom/${d['classroom_id']}';
-  if (d['follower_id'] != null) return '/profile/${d['follower_id']}';
-  if (d['club_id'] != null) return '/club/${d['club_id']}';
-  if (d['club_request'] != null) return '/admin';
-  return null;
+/// Sender's photo with a small activity icon, or a plain icon for system notices.
+class _NotificationAvatar extends StatelessWidget {
+  const _NotificationAvatar(this.n);
+  final AppNotification n;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = notificationIcon(n.type);
+    if (n.actorName == null) return IconTile(icon, size: 46);
+    return SizedBox(
+      width: 50,
+      height: 50,
+      child: Stack(clipBehavior: Clip.none, children: [
+        InitialsAvatar(name: n.actorName!, imageUrl: n.actorAvatar, size: 46),
+        Positioned(
+          right: -2,
+          bottom: -2,
+          child: Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: context.cs.primary,
+              shape: BoxShape.circle,
+              border: Border.all(color: context.cs.surface, width: 2),
+            ),
+            child: Icon(icon, size: 11, color: Colors.white),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 class NotificationTile extends ConsumerWidget {
   const NotificationTile({super.key, required this.notification});
   final AppNotification notification;
 
+  Future<void> _menu(BuildContext context, WidgetRef ref) async {
+    final n = notification;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: Icon(n.isRead ? LucideIcons.mail : LucideIcons.mailOpen),
+            title: Text(n.isRead ? 'Mark as unread' : 'Mark as read'),
+            onTap: () => Navigator.pop(ctx, 'toggle'),
+          ),
+          if (n.actorId != null)
+            ListTile(
+              leading: const Icon(LucideIcons.user),
+              title: Text('View ${n.actorName ?? 'profile'}'),
+              onTap: () => Navigator.pop(ctx, 'profile'),
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (!context.mounted) return;
+    if (choice == 'toggle') await _setRead(context, ref, n, !n.isRead);
+    if (choice == 'profile' && context.mounted) context.push('/profile/${n.actorId}');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final n = notification;
+    final t = context.tt;
     return AppCard(
-      color: n.isRead ? null : context.cs.primaryContainer.withValues(alpha: 0.45),
-      onTap: () async {
-        if (!n.isRead) {
-          ref.read(notificationRepositoryProvider).markRead(n.id).then((_) => ref.invalidate(notificationsProvider));
-        }
-        final r = routeFor(n);
+      padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+      color: n.isRead ? null : context.cs.primaryContainer.withValues(alpha: context.isDark ? 0.6 : 0.45),
+      onTap: () {
+        if (!n.isRead) _setRead(context, ref, n, true);
+        final r = notificationRoute(n);
         if (r != null) {
           context.push(r);
         } else {
@@ -68,25 +104,47 @@ class NotificationTile extends ConsumerWidget {
           _showFull(context, n);
         }
       },
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        IconTile(_iconFor(n.type), size: 40),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n.title, style: context.tt.titleMedium),
-            const SizedBox(height: 2),
-            Text([if (n.subtitle.isNotEmpty) n.subtitle, timeAgo(n.createdAt)].join(' · '),
-                style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-          ]),
-        ),
-        if (!n.isRead)
-          Container(
-            width: 8,
-            height: 8,
-            margin: const EdgeInsets.only(top: 6, left: 8),
-            decoration: BoxDecoration(color: context.cs.primary, shape: BoxShape.circle),
+      child: GestureDetector(
+        onLongPress: () => _menu(context, ref),
+        behavior: HitTestBehavior.translucent,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _NotificationAvatar(n),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(n.title,
+                  style: t.titleSmall?.copyWith(fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+              if (n.subtitle.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(n.subtitle, style: t.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+              const SizedBox(height: 4),
+              Row(children: [
+                Icon(LucideIcons.clock, size: 12, color: context.muted),
+                const SizedBox(width: 4),
+                Text(timeAgo(n.createdAt), style: t.labelSmall),
+              ]),
+            ]),
           ),
-      ]),
+          Column(children: [
+            if (!n.isRead)
+              Container(
+                width: 9,
+                height: 9,
+                margin: const EdgeInsets.only(top: 6, right: 4),
+                decoration: BoxDecoration(color: context.cs.primary, shape: BoxShape.circle),
+              ),
+            IconButton(
+              tooltip: 'More',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(LucideIcons.moreVertical, size: 18, color: context.muted),
+              onPressed: () => _menu(context, ref),
+            ),
+          ]),
+        ]),
+      ),
     );
   }
 }
@@ -101,7 +159,7 @@ void _showFull(BuildContext context, AppNotification n) {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            IconTile(_iconFor(n.type), size: 44),
+            _NotificationAvatar(n),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -142,9 +200,34 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     try {
       await ref.read(notificationRepositoryProvider).markAllRead();
       ref.invalidate(notificationsProvider);
+      if (mounted) showSuccess(context, 'All notifications marked as read');
     } catch (e) {
       if (mounted) showError(context, e);
     }
+  }
+
+  /// Splits the list into Today / This week / Earlier.
+  List<Widget> _grouped(List<AppNotification> items) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekAgo = today.subtract(const Duration(days: 7));
+    final groups = <String, List<AppNotification>>{'Today': [], 'This week': [], 'Earlier': []};
+    for (final n in items) {
+      final d = n.createdAt.toLocal();
+      final key = !d.isBefore(today) ? 'Today' : (!d.isBefore(weekAgo) ? 'This week' : 'Earlier');
+      groups[key]!.add(n);
+    }
+    return [
+      for (final e in groups.entries)
+        if (e.value.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: Text(e.key, style: context.tt.labelMedium?.copyWith(color: context.muted)),
+          ),
+          CardList(gap: 10, children: [for (final n in e.value) NotificationTile(key: ValueKey(n.id), notification: n)]),
+          const SizedBox(height: 8),
+        ],
+    ];
   }
 
   @override
@@ -153,20 +236,27 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Scaffold(
       appBar: BrandAppBar(
         title: const Text('Notifications'),
-        subtitle: "What's happening around you",
-        actions: [if (unread > 0) TextButton(onPressed: _markAll, child: const Text('Mark all read'))],
+        subtitle: unread == 0 ? "You're all caught up" : '$unread unread',
+        actions: [
+          if (unread > 0)
+            TextButton.icon(
+              onPressed: _markAll,
+              icon: const Icon(LucideIcons.checkCheck, size: 16),
+              label: const Text('Mark all read'),
+            ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(notificationsProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 24),
+          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, AppTheme.pagePadding, 24),
           children: [
             ChipBar(
               labels: ['All activity', 'Unread · $unread'],
               selected: _tab,
               onSelected: (i) => setState(() => _tab = i),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             AsyncSection<List<AppNotification>>(
               value: ref.watch(notificationsProvider),
               skeletons: 5,
@@ -174,17 +264,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               builder: (all) {
                 final items = _tab == 1 ? all.where((n) => !n.isRead).toList() : all;
                 if (items.isEmpty) {
-                  return const MessageBlock("You're up to date. New campus activity will appear here.",
-                      icon: LucideIcons.bellOff);
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: MessageBlock(
+                      _tab == 1
+                          ? 'No unread notifications.'
+                          : "You're up to date. Messages, likes, comments, follows and club activity will appear here.",
+                      icon: LucideIcons.bellOff,
+                    ),
+                  );
                 }
-                return CardList(gap: 10, children: [for (final n in items) NotificationTile(notification: n)]);
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _grouped(items));
               },
             ),
-            TextButton.icon(
-              onPressed: () => context.push('/settings'),
-              icon: const Icon(LucideIcons.settings2, size: 16),
-              label: const Text('Manage notification preferences'),
-            ),
+            const SizedBox(height: 4),
+            Text('Tip: press and hold a notification to mark it read or unread.',
+                textAlign: TextAlign.center, style: context.tt.labelSmall),
           ],
         ),
       ),
