@@ -67,7 +67,7 @@ class _RoleScreenState extends ConsumerState<RoleScreen> {
       step: 2,
       eyebrow: 'Access & permissions',
       title: 'A space for\neveryone.',
-      subtitle: "Choose the role that matches your university ID. We'll verify it with your institution.",
+      subtitle: 'Choose the role that matches your university ID. Teachers can create classrooms right away.',
       children: [
         Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
