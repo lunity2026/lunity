@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../core/env.dart';
 import '../../core/utils/formatters.dart';
@@ -10,6 +11,7 @@ import '../../core/utils/password_rules.dart';
 import '../../core/utils/student_id.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../data/repositories.dart' show emailAlreadyRegistered;
 import 'role_screen.dart' show needsSixDigitId, staffIdPattern;
 
 /// Sign-up step 2 of 3: your details (the role was chosen on step 1).
@@ -31,6 +33,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool _agreed = false;
   bool _hide = true;
   bool _loading = false;
+  // Set when the server says these are already used; shown under the field.
+  String? _takenEmail;
+  String? _takenId;
 
   @override
   void initState() {
@@ -64,7 +69,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     ref.read(signupDraftProvider.notifier).set(draft);
     setState(() => _loading = true);
     try {
-      final needsCode = await ref.read(authRepositoryProvider).signUp(
+      final auth = ref.read(authRepositoryProvider);
+      // Stop here if the email or ID is already registered (shown under the field).
+      final conflict = await auth.signupConflict(email: draft.email, universityId: draft.universityId);
+      if (conflict != null) {
+        setState(() {
+          if (conflict == 'email') _takenEmail = draft.email;
+          if (conflict == 'university_id') _takenId = draft.universityId;
+        });
+        _form.currentState!.validate();
+        return;
+      }
+      final needsCode = await auth.signUp(
             fullName: draft.fullName,
             universityId: draft.universityId,
             email: draft.email,
@@ -73,6 +89,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           );
       // No code needed: the router sends the signed-in user to /home.
       if (mounted && needsCode) context.push('/verify');
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      if (e.message == emailAlreadyRegistered) {
+        setState(() => _takenEmail = draft.email);
+        _form.currentState!.validate();
+      } else {
+        showError(context, e);
+      }
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -125,7 +149,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     maxLength: 6,
                     validator: (v) {
                       final s = (v ?? '').trim();
-                      return staffIdPattern.hasMatch(s) ? null : 'Enter your 6-digit ${roleLabel(role).toLowerCase()} ID';
+                      if (!staffIdPattern.hasMatch(s)) return 'Enter your 6-digit ${roleLabel(role).toLowerCase()} ID';
+                      if (s == _takenId) return 'This ID is already registered';
+                      return null;
                     },
                   )
                 else
@@ -139,7 +165,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     textInputAction: TextInputAction.next,
                     maxLength: 16,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(16)],
-                    validator: validateStudentId,
+                    validator: (v) {
+                      final error = validateStudentId(v);
+                      if (error != null) return error;
+                      if ((v ?? '').trim() == _takenId) return 'This Student ID is already registered';
+                      return null;
+                    },
                   ),
                 const SizedBox(height: 16),
                 AppTextField(
@@ -153,6 +184,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       : 'yourname@${Env.universityEmailDomain}',
                   validator: (v) {
                     final s = (v ?? '').trim().toLowerCase();
+                    if (s.isNotEmpty && s == _takenEmail) return 'This email is already registered';
                     final d = Env.universityEmailDomain;
                     if (d.isEmpty) {
                       return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s) ? null : 'Enter a valid email address';

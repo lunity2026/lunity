@@ -37,6 +37,8 @@ abstract class _Repo {
 // =====================================================================
 // Auth
 // =====================================================================
+const emailAlreadyRegistered = 'This email is already registered. Please sign in instead.';
+
 class AuthRepository {
   AuthRepository(this._c);
   final SupabaseClient _c;
@@ -50,6 +52,13 @@ class AuthRepository {
       email = res as String;
     }
     await _c.auth.signInWithPassword(email: email, password: password);
+  }
+
+  /// Before sign-up: 'email' when the email already has a verified account,
+  /// 'university_id' when the ID is used by someone else, null when both are free.
+  Future<String?> signupConflict({required String email, required String universityId}) async {
+    final res = await _c.rpc('signup_conflict', params: {'p_email': email.trim(), 'p_uid': universityId.trim()});
+    return res as String?;
   }
 
   /// Returns true when the user must enter the emailed 6-digit code.
@@ -69,6 +78,11 @@ class AuthRepository {
         'requested_role': requestedRole,
       },
     );
+    // Supabase answers a sign-up for an existing verified email with a stand-in user
+    // that has no identities (and sends no code), so treat that as "already registered".
+    if (res.user != null && (res.user!.identities?.isEmpty ?? false)) {
+      throw const AuthException(emailAlreadyRegistered);
+    }
     return res.session == null;
   }
 
