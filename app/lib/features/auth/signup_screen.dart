@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/env.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/password_rules.dart';
 import '../../core/utils/student_id.dart';
@@ -32,7 +31,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool _agreed = false;
   bool _hide = true;
   bool _loading = false;
-  StudentIdStatus _studentId = StudentIdStatus.empty;
 
   @override
   void initState() {
@@ -40,7 +38,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final d = ref.read(signupDraftProvider);
     _name = TextEditingController(text: d.fullName);
     _uid = TextEditingController(text: d.universityId);
-    _studentId = checkStudentId(d.universityId);
     _email = TextEditingController(text: d.email);
   }
 
@@ -111,6 +108,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 AppTextField(
                   label: 'Full name',
                   controller: _name,
+                  hint: 'Enter your full name',
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
                   validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your full name' : null,
@@ -121,11 +119,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     key: const ValueKey('uid-staff'),
                     label: 'University ID (6 digits)',
                     controller: _uid,
-                    hint: '104512',
+                    hint: 'Enter your 6-digit ID, e.g. 104512',
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     maxLength: 6,
-                    helper: '${roleLabel(role)} IDs are exactly 6 digits.',
                     validator: (v) {
                       final s = (v ?? '').trim();
                       return staffIdPattern.hasMatch(s) ? null : 'Enter your 6-digit ${roleLabel(role).toLowerCase()} ID';
@@ -142,18 +139,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     textInputAction: TextInputAction.next,
                     maxLength: 16,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(16)],
-                    onChanged: (v) => setState(() => _studentId = checkStudentId(v)),
-                    helper: switch (_studentId) {
-                      StudentIdStatus.valid => studentIdValidMessage,
-                      StudentIdStatus.outOfRange => studentIdRangeMessage,
-                      StudentIdStatus.empty => 'The 16-digit ID on your student card.',
-                      _ => '${_uid.text.trim().length}/16 digits',
-                    },
-                    helperStyle: switch (_studentId) {
-                      StudentIdStatus.valid => t.bodySmall?.copyWith(color: AppColors.success, fontWeight: FontWeight.w600),
-                      StudentIdStatus.outOfRange => t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
-                      _ => null,
-                    },
                     validator: validateStudentId,
                   ),
                 const SizedBox(height: 16),
@@ -163,9 +148,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
-                  helper: Env.universityEmailDomain.isEmpty
-                      ? 'We send a 6-digit code to this address.'
-                      : 'Use your @${Env.universityEmailDomain} email address.',
+                  hint: Env.universityEmailDomain.isEmpty
+                      ? 'We\'ll send a 6-digit code here'
+                      : 'yourname@${Env.universityEmailDomain}',
                   validator: (v) {
                     final s = (v ?? '').trim().toLowerCase();
                     final d = Env.universityEmailDomain;
@@ -198,6 +183,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 AppTextField(
                   label: 'Confirm password',
                   controller: _confirm,
+                  hint: 'Re-enter your password',
                   obscure: _hide,
                   textInputAction: TextInputAction.done,
                   validator: (v) => v != _password.text ? 'Passwords do not match' : null,
