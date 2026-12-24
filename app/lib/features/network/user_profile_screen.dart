@@ -211,6 +211,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                   AppCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       _About(LucideIcons.graduationCap, 'Role', p.role[0].toUpperCase() + p.role.substring(1)),
+                      if (p.universityId.isNotEmpty)
+                        _About(LucideIcons.badgeCheck, p.isStudent ? 'Student ID' : 'University ID', p.universityId),
                       if ((p.department ?? '').isNotEmpty) _About(LucideIcons.building2, 'Department', p.department!),
                       if ((p.batch ?? '').isNotEmpty) _About(LucideIcons.calendar, 'Batch', p.batch!),
                       _About(LucideIcons.mail, 'University email', p.email),
