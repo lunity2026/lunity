@@ -66,11 +66,15 @@ class AppTextField extends StatelessWidget {
     this.maxLines = 1,
     this.autofillHints,
     this.enabled = true,
+    this.inputFormatters,
+    this.helperStyle,
   });
 
   final String label;
   final TextEditingController? controller;
   final String? hint, helper;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextStyle? helperStyle;
   final bool obscure;
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
@@ -100,7 +104,15 @@ class AppTextField extends StatelessWidget {
           maxLines: obscure ? 1 : maxLines,
           autofillHints: autofillHints,
           enabled: enabled,
-          decoration: InputDecoration(hintText: hint, helperText: helper, suffixIcon: suffix, counterText: ''),
+          inputFormatters: inputFormatters,
+          decoration: InputDecoration(
+            hintText: hint,
+            helperText: helper,
+            helperStyle: helperStyle,
+            helperMaxLines: 2,
+            suffixIcon: suffix,
+            counterText: '',
+          ),
         ),
       ],
     );
