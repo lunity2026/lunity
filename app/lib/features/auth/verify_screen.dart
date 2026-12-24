@@ -103,8 +103,6 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
                 decoration: const InputDecoration(counterText: '', hintText: '······'),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 8),
-              Text('Your code is valid for 10 minutes.', style: t.bodySmall),
               const SizedBox(height: 24),
               PrimaryButton(label: 'Verify & enter LUnity', icon: LucideIcons.shieldCheck, loading: _loading, onPressed: _verify),
               const SizedBox(height: 8),
@@ -116,18 +114,11 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
                       )
                     : TextButton(onPressed: _resend, child: const Text('Resend code')),
               ),
-              const SizedBox(height: 12),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Wrong email address?', style: t.titleMedium),
-                    const SizedBox(height: 4),
-                    Text('Update your university email or contact the Leading University IT office.', style: t.bodySmall),
-                    const SizedBox(height: 8),
-                    OutlinedButton(onPressed: () => context.go('/signup/details'), child: const Text('Change email')),
-                  ],
-                ),
+              const SizedBox(height: 4),
+              OutlinedButton.icon(
+                onPressed: () => context.go('/signup/details'),
+                icon: const Icon(LucideIcons.mail, size: 18),
+                label: const Text('Change your email'),
               ),
             ],
           ),
