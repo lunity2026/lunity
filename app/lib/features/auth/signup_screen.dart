@@ -185,7 +185,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   obscure: _hide,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
-                  helper: '8+ characters with a capital letter, a number and a symbol.',
+                  // Requirement shown inside the field (placeholder), nothing below it.
+                  hint: '8+ chars, A-Z, 0-9 & a symbol',
                   onChanged: (_) => setState(() {}),
                   suffix: IconButton(
                     icon: Icon(_hide ? LucideIcons.eye : LucideIcons.eyeOff, size: 20),
