@@ -185,6 +185,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   obscure: _hide,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
+                  helper: '8+ characters with a capital letter, a number and a symbol.',
                   onChanged: (_) => setState(() {}),
                   suffix: IconButton(
                     icon: Icon(_hide ? LucideIcons.eye : LucideIcons.eyeOff, size: 20),
@@ -192,23 +193,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   ),
                   validator: validatePassword,
                 ),
-                const SizedBox(height: 8),
-                // Live checklist: each rule turns green when it is met.
-                Wrap(spacing: 12, runSpacing: 4, children: [
-                  for (final r in passwordRules)
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(
-                        r.test(_password.text) ? LucideIcons.checkCircle2 : LucideIcons.circle,
-                        size: 14,
-                        color: r.test(_password.text) ? AppColors.success : Theme.of(context).hintColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(r.label,
-                          style: t.bodySmall?.copyWith(
-                              color: r.test(_password.text) ? AppColors.success : null,
-                              fontWeight: r.test(_password.text) ? FontWeight.w600 : null)),
-                    ]),
-                ]),
                 const SizedBox(height: 16),
                 AppTextField(
                   label: 'Confirm password',
