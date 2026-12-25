@@ -9,7 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 
-/// Bottom navigation on phones, a navigation rail on tablets and desktop.
+/// Floating dark pill navigation on phones, a navigation rail on tablets and desktop.
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -17,7 +17,7 @@ class MainShell extends ConsumerWidget {
   static const _items = [
     (LucideIcons.home, 'Home'),
     (LucideIcons.users, 'Network'),
-    (LucideIcons.userCircle, 'Community'),
+    (LucideIcons.layoutGrid, 'Community'),
     (LucideIcons.bookOpen, 'Classroom'),
     (LucideIcons.messageCircle, 'Messages'),
   ];
@@ -74,13 +74,11 @@ class MainShell extends ConsumerWidget {
             )
           : Scaffold(
               body: body,
-              bottomNavigationBar: NavigationBar(
-                selectedIndex: shell.currentIndex,
-                onDestinationSelected: _go,
-                destinations: [
-                  for (var i = 0; i < _items.length; i++)
-                    NavigationDestination(icon: _icon(i, unread), label: _items[i].$2),
-                ],
+              bottomNavigationBar: _PillNav(
+                items: _items,
+                selected: shell.currentIndex,
+                unread: unread,
+                onSelect: _go,
               ),
             ),
       ),
@@ -116,6 +114,97 @@ class _OfflineBanner extends ConsumerWidget {
                 ),
               )
             : const SizedBox(width: double.infinity),
+      ),
+    );
+  }
+}
+
+
+/// Dark floating pill with icon-only tabs; the open tab sits in a white circle.
+class _PillNav extends StatelessWidget {
+  const _PillNav({required this.items, required this.selected, required this.unread, required this.onSelect});
+  final List<(IconData, String)> items;
+  final int selected;
+  final int unread;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isDark;
+    final pill = dark ? const Color(0xFF223130) : const Color(0xFF12302B);
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          child: Center(
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: pill,
+                borderRadius: BorderRadius.circular(100),
+                boxShadow: dark
+                    ? null
+                    : const [BoxShadow(color: Color(0x470F2F2A), blurRadius: 30, offset: Offset(0, 12))],
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  _PillNavItem(
+                    icon: items[i].$1,
+                    label: items[i].$2,
+                    active: i == selected,
+                    badge: i == 4 ? unread : 0,
+                    onTap: () => onSelect(i),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillNavItem extends StatelessWidget {
+  const _PillNavItem({required this.icon, required this.label, required this.active, required this.badge, required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool active;
+  final int badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? const Color(0xFF12302B) : Colors.white.withValues(alpha: 0.78);
+    Widget glyph = Icon(icon, size: 22, color: fg);
+    if (badge > 0) {
+      glyph = Badge(label: Text(badge > 99 ? '99+' : '$badge'), child: glyph);
+    }
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? Colors.white : Colors.transparent,
+            ),
+            child: Center(child: ExcludeSemantics(child: glyph)),
+          ),
+        ),
       ),
     );
   }

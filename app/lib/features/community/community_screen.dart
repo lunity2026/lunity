@@ -138,29 +138,25 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(children: [
-          // Header: full search bar, always visible. Searches communities or clubs.
+          // Header: big title, search bar (searches the side shown), Communities | Clubs switch.
+          const Padding(
+            padding: EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 0),
+            child: PageHeader(title: 'Community'),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 10, AppTheme.pagePadding, 0),
+            padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 0),
             child: SearchField(
               controller: _search,
               hint: _clubs ? 'Search clubs or interests' : 'Search campus communities',
               onChanged: (v) => setState(() => _query = v.trim()),
             ),
           ),
-          // Communities | Clubs toggle
           Padding(
             padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, AppTheme.pagePadding, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Communities'), icon: Icon(LucideIcons.users, size: 18)),
-                  ButtonSegment(value: true, label: Text('Clubs'), icon: Icon(LucideIcons.camera, size: 18)),
-                ],
-                selected: {_clubs},
-                onSelectionChanged: (v) => setState(() => _clubs = v.first),
-              ),
+            child: PillSwitch(
+              labels: const ['Communities', 'Clubs'],
+              selected: _clubs ? 1 : 0,
+              onChanged: (i) => setState(() => _clubs = i == 1),
             ),
           ),
           Expanded(

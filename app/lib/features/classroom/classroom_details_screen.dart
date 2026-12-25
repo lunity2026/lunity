@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/attachments.dart';
@@ -101,8 +102,10 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
         ),
         floatingActionButton: showFab
             ? FloatingActionButton.extended(
+                backgroundColor: context.isDark ? null : AppColors.text,
+                foregroundColor: context.isDark ? null : Colors.white,
                 onPressed: () => _compose(teacher: teacherHere, kind: tab == 0 ? 'announcement' : 'discussion'),
-                icon: const Icon(LucideIcons.pencil),
+                icon: const Icon(LucideIcons.plus),
                 label: Text(tab == 0 ? 'New announcement' : 'Start discussion'),
               )
             : null,
@@ -116,8 +119,9 @@ class _ClassroomDetailsScreenState extends ConsumerState<ClassroomDetailsScreen>
               headerSliverBuilder: (_, __) => [
                 SliverToBoxAdapter(child: _Header(room: c, isTeacher: isTeacher)),
                 SliverToBoxAdapter(
-                  child: TabBar(
+                  child: PillTabBar(
                     controller: _tabs,
+                    margin: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 0, AppTheme.pagePadding, 8),
                     tabs: const [Tab(text: 'Announcements'), Tab(text: 'Discussions'), Tab(text: 'Members')],
                   ),
                 ),
@@ -142,53 +146,58 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final code = isTeacher ? ref.watch(classroomJoinCodeProvider(room.id)).valueOrNull : null;
+    final soft = Colors.white.withValues(alpha: 0.85);
+    final meta = [
+      room.courseCode,
+      if ((room.section ?? '').isNotEmpty) 'Section ${room.section}',
+      plural(room.memberCount, 'member'),
+    ].join(' · ');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: headerCardDecoration(context),
+      padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 8, AppTheme.pagePadding, 14),
+      child: TealCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const IconTile(LucideIcons.bookOpen, size: 52),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(room.title, style: context.tt.titleLarge),
-                const SizedBox(height: 2),
-                Text([room.department, room.section].whereType<String>().join(' · '), style: context.tt.bodySmall),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            StatusChip(plural(room.memberCount, 'member')),
-            StatusChip(isTeacher ? 'Teacher view' : (room.isMember ? 'Student' : 'Not joined')),
-            StatusChip(room.teacherName),
-          ]),
-          if (code != null) ...[
-            const SizedBox(height: 12),
-            Material(
-              color: context.cs.primaryContainer,
-              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-              child: ListTile(
-                leading: const Icon(LucideIcons.key),
-                title: Text('Join code: $code', style: context.tt.titleMedium),
-                subtitle: const Text('Share with your students'),
-                trailing: IconButton(
-                  tooltip: 'Copy code',
-                  icon: const Icon(LucideIcons.copy),
-                  onPressed: () {
+            OnTealPill(isTeacher ? 'You teach this class' : (room.isMember ? 'Student' : 'Not joined')),
+            const Spacer(),
+            if (code != null)
+              Material(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(100),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(100),
+                  onTap: () {
                     Clipboard.setData(ClipboardData(text: code));
                     showSuccess(context, 'Join code copied');
                   },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('Code $code',
+                          style: context.tt.labelLarge?.copyWith(color: Colors.white, letterSpacing: 1.5)),
+                      const SizedBox(width: 6),
+                      const Icon(LucideIcons.copy, size: 14, color: Colors.white),
+                    ]),
+                  ),
                 ),
               ),
-            ),
+          ]),
+          const SizedBox(height: 14),
+          Text(room.title, style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(meta, style: context.tt.bodySmall?.copyWith(color: soft)),
+          const SizedBox(height: 2),
+          Text(
+            [room.teacherName, if ((room.department ?? '').isNotEmpty) room.department!].join(' · '),
+            style: context.tt.bodySmall?.copyWith(color: soft),
+          ),
+          if (code != null) ...[
+            const SizedBox(height: 10),
+            Text('Share the code with your students so they can join.', style: context.tt.labelSmall?.copyWith(color: soft)),
           ],
           if (!room.isMember && !isTeacher) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text('You can read announcements after joining with the classroom code from your teacher.',
-                style: context.tt.bodySmall),
+                style: context.tt.bodySmall?.copyWith(color: soft)),
           ],
         ]),
       ),

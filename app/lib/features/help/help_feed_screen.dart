@@ -57,34 +57,50 @@ class _HelpFeedScreenState extends ConsumerState<HelpFeedScreen> {
     final topic = _topics[_topic];
     final feed = ref.watch(helpFeedProvider(topic));
 
+    const topicLabels = ['All topics', 'Academic', 'Campus life'];
     return Scaffold(
-      appBar: BrandAppBar(title: const Text('Campus help')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _compose,
-        icon: const Icon(LucideIcons.helpCircle),
-        label: const Text('Ask the campus'),
+      appBar: BrandAppBar(
+        large: true,
+        title: const Text('Help feed'),
+        actions: [
+          RoundIconButton(icon: LucideIcons.plus, tooltip: 'Ask the campus', filled: true, onTap: _compose),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(helpFeedProvider(topic).future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 96),
+          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 4, AppTheme.pagePadding, 32),
           children: [
-            Text('Ask. Share. Figure it out together.', style: context.tt.bodyMedium?.copyWith(color: context.muted)),
-            const SizedBox(height: 12),
             SearchField(hint: 'Search questions & resources', onChanged: (v) => setState(() => _query = v.trim())),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             ChipBar(
-              labels: const ['All topics', 'Academic', 'Campus life'],
-              selected: _topic,
-              onSelected: (i) => setState(() => _topic = i),
-            ),
-            const SizedBox(height: 8),
-            ChipBar(
-              labels: const ['Newest', 'Unanswered', 'Resolved', 'Most helpful'],
+              labels: const ['All', 'Unanswered', 'Resolved', 'Most helpful'],
               selected: _view,
               onSelected: (i) => setState(() => _view = i),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 6),
+            Row(children: [
+              PopupMenuButton<int>(
+                tooltip: 'Choose a topic',
+                initialValue: _topic,
+                onSelected: (i) => setState(() => _topic = i),
+                itemBuilder: (_) => [
+                  for (var i = 0; i < topicLabels.length; i++) PopupMenuItem(value: i, child: Text(topicLabels[i])),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(LucideIcons.slidersHorizontal, size: 15, color: context.muted),
+                    const SizedBox(width: 6),
+                    Text('Topic: ${topicLabels[_topic]}', style: context.tt.bodySmall),
+                    Icon(LucideIcons.chevronDown, size: 15, color: context.muted),
+                  ]),
+                ),
+              ),
+              const Spacer(),
+              Text(_view == 3 ? 'Sort: Most helpful' : 'Sort: Newest', style: context.tt.bodySmall),
+            ]),
+            const SizedBox(height: 8),
             AsyncSection<List<HelpPost>>(
               value: feed,
               skeletons: 3,
@@ -97,11 +113,6 @@ class _HelpFeedScreenState extends ConsumerState<HelpFeedScreen> {
                       action: FilledButton(onPressed: _compose, child: const Text('Ask the campus')));
                 }
                 return Column(children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('${posts.length} questions', style: context.tt.labelSmall),
-                  ),
-                  const SizedBox(height: 8),
                   CardList(children: [for (final p in posts) PostCard(key: ValueKey(p.id), post: p)]),
                   const MessageBlock("You're up to date with your campus feed."),
                 ]);

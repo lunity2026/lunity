@@ -34,7 +34,16 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 32),
           children: [
-            SearchField(hint: 'Search conversations', onChanged: (v) => setState(() => _query = v.trim())),
+            PageHeader(title: 'Messages', actions: [
+              RoundIconButton(
+                icon: LucideIcons.edit3,
+                tooltip: 'New message',
+                filled: true,
+                onTap: () => context.go('/network'),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            SearchField(hint: 'Search people or chats', onChanged: (v) => setState(() => _query = v.trim())),
             const SizedBox(height: 12),
             ChipBar(labels: const ['All', 'Unread'], selected: _tab, onSelected: (i) => setState(() => _tab = i)),
             const SizedBox(height: 12),
@@ -70,11 +79,6 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                   );
                 }
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                    child: Text('RECENT',
-                        style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-                  ),
                   Card(
                     clipBehavior: Clip.antiAlias,
                     child: Column(children: [

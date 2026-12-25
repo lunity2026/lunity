@@ -85,17 +85,20 @@ class _NetworkScreenState extends ConsumerState<NetworkScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 32),
           children: [
-            SearchField(hint: 'Find students, teachers & staff', onChanged: (v) => setState(() => _query = v.trim())),
-            const SizedBox(height: 12),
-            ChipBar(labels: const ['Discover', 'Following', 'Followers'], selected: _tab, onSelected: (i) => setState(() => _tab = i)),
-            const SizedBox(height: 12),
-            if (_tab == 0) ...[
-              ResourceTile(
+            PageHeader(title: 'Network', actions: [
+              RoundIconButton(
                 icon: LucideIcons.building2,
-                title: 'Department Info',
+                tooltip: 'Department info',
                 onTap: () => context.push('/directory'),
               ),
-              const SizedBox(height: 16),
+            ]),
+            const SizedBox(height: 16),
+            SearchField(hint: 'Find students, teachers & staff', onChanged: (v) => setState(() => _query = v.trim())),
+            const SizedBox(height: 12),
+            PillSwitch(labels: const ['Discover', 'Following', 'Followers'], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
+            const SizedBox(height: 12),
+            if (_tab == 0) ...[
+              const SizedBox(height: 4),
               discover(),
             ],
             if (_tab == 1) list(ref.watch(_followingOfMeProvider), empty: 'You are not following anyone yet.'),

@@ -222,7 +222,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         if (e.value.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 8),
-            child: Text(e.key, style: context.tt.labelMedium?.copyWith(color: context.muted)),
+            child: Text(e.key.toUpperCase(),
+                style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.8)),
           ),
           CardList(gap: 10, children: [for (final n in e.value) NotificationTile(key: ValueKey(n.id), notification: n)]),
           const SizedBox(height: 8),
@@ -237,25 +238,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       appBar: BrandAppBar(
         title: const Text('Notifications'),
         subtitle: unread == 0 ? "You're all caught up" : '$unread unread',
-        actions: [
-          if (unread > 0)
-            TextButton.icon(
-              onPressed: _markAll,
-              icon: const Icon(LucideIcons.checkCheck, size: 16),
-              label: const Text('Mark all read'),
-            ),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(notificationsProvider.future),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, AppTheme.pagePadding, 24),
           children: [
-            ChipBar(
-              labels: ['All activity', 'Unread · $unread'],
-              selected: _tab,
-              onSelected: (i) => setState(() => _tab = i),
-            ),
+            Row(children: [
+              Expanded(
+                child: ChipBar(
+                  labels: ['All', 'Unread · $unread'],
+                  selected: _tab,
+                  onSelected: (i) => setState(() => _tab = i),
+                ),
+              ),
+              if (unread > 0) TextButton(onPressed: _markAll, child: const Text('Mark all read')),
+            ]),
             const SizedBox(height: 8),
             AsyncSection<List<AppNotification>>(
               value: ref.watch(notificationsProvider),

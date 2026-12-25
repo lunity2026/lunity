@@ -107,7 +107,12 @@ class GroupDetailsScreen extends ConsumerWidget {
                   ]),
                 ),
               ),
-              const SliverToBoxAdapter(child: TabBar(tabs: [Tab(text: 'Posts'), Tab(text: 'Members')])),
+              const SliverToBoxAdapter(
+                child: PillTabBar(
+                  margin: EdgeInsets.fromLTRB(AppTheme.pagePadding, 0, AppTheme.pagePadding, 8),
+                  tabs: [Tab(text: 'Posts'), Tab(text: 'Members')],
+                ),
+              ),
             ],
             body: TabBarView(children: [
               _GroupPosts(community: c),

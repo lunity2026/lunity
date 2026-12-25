@@ -49,11 +49,11 @@ class AdminScreen extends ConsumerWidget {
       ],
     ];
     final right = <Widget>[
-      const SectionHeader('Campus management'),
+      const SectionHeader('Quick actions'),
       ResourceTile(
         icon: LucideIcons.megaphone,
-        title: 'Campus announcements',
-        subtitle: 'Publish institution-wide updates',
+        title: 'Post campus update',
+        subtitle: 'Publish an update for the whole university',
         onTap: () => _announce(context, ref),
       ),
       const SizedBox(height: 10),
@@ -80,27 +80,45 @@ class AdminScreen extends ConsumerWidget {
       ],
     ];
 
+    final stats = ref.watch(adminStatsProvider).valueOrNull;
+    final clubWaiting = ref.watch(clubRequestsProvider).valueOrNull?.length ?? 0;
+    final waiting = stats == null ? null : stats.pending + stats.openReports + (isAdmin ? clubWaiting : 0);
+
     return Scaffold(
       appBar: BrandAppBar(
-        title: const Text('Campus overview'),
-        actions: [IconButton(onPressed: () => _refresh(ref), icon: const Icon(LucideIcons.refreshCw))],
+        title: Text(isAdmin ? 'Admin panel' : 'Campus overview'),
+        subtitle: 'Leading University',
+        actions: [
+          RoundIconButton(icon: LucideIcons.refreshCw, tooltip: 'Refresh', onTap: () => _refresh(ref)),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () async => _refresh(ref),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 32),
           children: [
-            Row(children: [
-              InitialsAvatar(name: me?.fullName ?? 'Admin', imageUrl: me?.avatarUrl),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${isAdmin ? 'Admin' : 'Staff'} · ${me?.fullName ?? ''}', style: context.tt.titleMedium),
-                  Text('Leading University · Admin workspace', style: context.tt.bodySmall),
+            // Teal card: how much is waiting for review.
+            TealCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Needs your review',
+                    style: context.tt.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                const SizedBox(height: 10),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(waiting == null ? '–' : '$waiting',
+                      style: context.tt.displaySmall?.copyWith(color: Colors.white, fontSize: 40, height: 1)),
+                  const SizedBox(width: 8),
+                  Text(waiting == 1 ? 'item waiting' : 'items waiting',
+                      style: context.tt.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
                 ]),
-              ),
-            ]),
-            const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  OnTealPill('Roles · ${stats?.pending ?? 0}'),
+                  if (isAdmin) OnTealPill('Clubs · $clubWaiting'),
+                  OnTealPill('Reports · ${stats?.openReports ?? 0}'),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 12),
             Row(children: [
               Icon(LucideIcons.fileClock, size: 14, color: context.muted),
               const SizedBox(width: 6),
@@ -134,13 +152,18 @@ class _Stats extends StatelessWidget {
     Widget tile(IconData icon, String label, int? n, String hint, {bool alert = false}) => Expanded(
           child: AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, size: 18, color: alert ? context.cs.error : context.cs.primary),
-              const SizedBox(height: 8),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: (n ?? 0).toDouble()),
-                duration: const Duration(milliseconds: 700),
-                builder: (_, v, __) => Text(n == null ? '–' : '${v.round()}', style: context.tt.headlineSmall),
-              ),
+              Row(children: [
+                Expanded(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: (n ?? 0).toDouble()),
+                    duration: const Duration(milliseconds: 700),
+                    builder: (_, v, __) => Text(n == null ? '–' : '${v.round()}',
+                        style: context.tt.headlineMedium?.copyWith(color: alert ? context.cs.error : null)),
+                  ),
+                ),
+                Icon(icon, size: 18, color: alert ? context.cs.error : context.cs.primary),
+              ]),
+              const SizedBox(height: 2),
               Text(label, style: context.tt.labelMedium),
               Text(hint, style: context.tt.labelSmall),
             ]),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -15,6 +14,13 @@ import 'campus_update_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  static String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
 
   Future<void> _refresh(WidgetRef ref) async {
     refreshAll(ref);
@@ -34,91 +40,92 @@ class HomeScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () => _refresh(ref),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, AppTheme.pagePadding, 28),
+            padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 24),
             children: [
-              // Top bar: logo and page name, notifications and my avatar.
+              // Greeting row: my photo, name, search and notifications.
               Row(children: [
-                const BrandMark(size: 40),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('LUnity', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: context.cs.primary)),
-                    Text('Home', style: t.bodySmall),
-                  ]),
-                ),
-                _RoundButton(
-                  tooltip: 'Notifications',
-                  onTap: () => context.push('/notifications'),
-                  child: Badge(
-                    isLabelVisible: unreadAlerts > 0,
-                    label: Text('$unreadAlerts'),
-                    child: Icon(LucideIcons.bell, size: 20, color: context.cs.onSurface),
-                  ),
-                ),
-                const SizedBox(width: 10),
                 InkWell(
-                  onTap: () => context.push('/settings'),
-                  customBorder: const CircleBorder(),
+                  onTap: profile == null ? null : () => context.push('/profile/${profile.id}'),
+                  borderRadius: BorderRadius.circular(16),
                   child: Hero(
                     tag: 'me-avatar',
-                    child: InitialsAvatar(name: profile?.fullName ?? '…', size: 42, imageUrl: profile?.avatarUrl),
+                    child: InitialsAvatar(name: profile?.fullName ?? '…', size: 48, imageUrl: profile?.avatarUrl, square: true),
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${_greeting()},', style: t.bodySmall),
+                    Text(profile?.fullName ?? 'Welcome',
+                        style: t.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ]),
+                ),
+                RoundIconButton(icon: LucideIcons.search, tooltip: 'Search', onTap: () => context.push('/search')),
+                const SizedBox(width: 10),
+                RoundIconButton(
+                  icon: LucideIcons.bell,
+                  tooltip: 'Notifications',
+                  badge: unreadAlerts,
+                  onTap: () => context.push('/notifications'),
+                ),
               ]),
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
 
-              // Greeting
-              Text('Hello, ${profile?.firstName ?? 'there'}! 👋', style: t.headlineSmall),
-              const SizedBox(height: 4),
-              Text(
-                profile == null
-                    ? 'Find what is happening on campus today'
-                    : '${roleLabel(profile.role)} · ${DateFormat('EEEE, d MMMM').format(DateTime.now())}',
-                style: t.bodyMedium?.copyWith(color: context.muted),
+              PageHeader(
+                title: 'Home',
+                trailingTitle: profile == null || profile.isStudent ? null : StatusChip(roleLabel(profile.role)),
               ),
               const SizedBox(height: 16),
 
-              SearchField(
-                hint: 'Search people, classes, clubs…',
-                onTap: () => context.push('/search'),
-                onFilter: () => context.push('/search'),
-              ),
-              const SizedBox(height: 18),
+              // Staff answer help posts, so their main card is the open-help count.
+              if (profile != null && profile.role == 'staff') ...[
+                const _OpenHelpCard(),
+                const SizedBox(height: 4),
+              ] else
+                const _WeekCard(),
 
-              const _CampusBanner(),
+              // Teachers and admins: big shortcuts to post an update or make a classroom.
+              if (canPostCampusUpdate(profile)) ...[
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(
+                    child: _ActionTile(
+                      icon: LucideIcons.send,
+                      label: 'Post campus update',
+                      dark: true,
+                      onTap: () => showCampusUpdateSheet(context, ref),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ActionTile(
+                      icon: LucideIcons.plus,
+                      label: 'Create classroom',
+                      onTap: () => context.go('/classrooms'),
+                    ),
+                  ),
+                ]),
+              ],
 
               if (profile?.isAdmin ?? false) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 ResourceTile(
                   icon: LucideIcons.shieldCheck,
-                  title: 'Admin workspace',
-                  subtitle: 'Role approvals, reports and campus announcements',
+                  title: 'Admin panel',
+                  subtitle: 'Reviews, reports and members',
                   onTap: () => context.push('/admin'),
                 ),
               ],
 
-              // Next event
-              SectionHeader('Upcoming event', actionLabel: 'View all', onAction: () => context.push('/clubs')),
-              const _WeekCard(),
-
               // Campus updates, as a horizontal row of cards.
-              // Teachers and admins get a "Post campus update" button; students and staff only read.
               const SectionHeader('Campus updates'),
-              if (canPostCampusUpdate(profile)) ...[
-                OutlinedButton.icon(
-                  onPressed: () => showCampusUpdateSheet(context, ref),
-                  icon: const Icon(LucideIcons.megaphone, size: 18),
-                  label: const Text('Post campus update'),
-                ),
-                const SizedBox(height: 12),
-              ],
               AsyncSection<List<CampusUpdate>>(
                 value: ref.watch(campusUpdatesProvider(5)),
                 onRetry: () => ref.invalidate(campusUpdatesProvider),
                 builder: (items) => items.isEmpty
                     ? const MessageBlock('No campus updates right now.')
                     : SizedBox(
-                        height: 168,
+                        height: 150,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           clipBehavior: Clip.none,
@@ -130,7 +137,7 @@ class HomeScreen extends ConsumerWidget {
               ),
 
               // Recent help
-              SectionHeader('Recent help', actionLabel: 'View all', onAction: () => context.push('/help')),
+              SectionHeader('Recent help', actionLabel: 'Open feed', onAction: () => context.push('/help')),
               AsyncSection<List<HelpPost>>(
                 value: ref.watch(recentPostsProvider),
                 onRetry: () => ref.invalidate(recentPostsProvider),
@@ -146,78 +153,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Teal promo card under the search box (like an "Admissions open" banner).
-class _CampusBanner extends StatelessWidget {
-  const _CampusBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tt;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLg + 2),
-        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.28), blurRadius: 22, offset: const Offset(0, 10))],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        Positioned(
-          right: -36,
-          top: -36,
-          child: Container(
-            width: 150,
-            height: 150,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.08)),
-          ),
-        ),
-        Positioned(
-          right: 18,
-          bottom: 18,
-          child: Icon(LucideIcons.graduationCap, size: 64, color: Colors.white.withValues(alpha: 0.18)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Text('LEADING UNIVERSITY',
-                  style: t.labelSmall?.copyWith(color: Colors.white, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(height: 12),
-            Text('Your campus,\nall in one place', style: t.titleLarge?.copyWith(color: Colors.white, fontSize: 20, height: 1.2)),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.only(right: 70),
-              child: Text('Join clubs, get help and meet people from every department.',
-                  style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
-            ),
-            const SizedBox(height: 14),
-            FilledButton(
-              onPressed: () => context.go('/community'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
-                minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('Explore community'),
-                SizedBox(width: 6),
-                Icon(LucideIcons.arrowRight, size: 16),
-              ]),
-            ),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
-
-/// Small campus-update card in the horizontal row.
+/// Small campus-update card in the horizontal row: soft tag, title, who and when.
 class _UpdateCard extends StatelessWidget {
   const _UpdateCard({required this.update});
   final CampusUpdate update;
@@ -225,41 +161,76 @@ class _UpdateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tt;
+    final who = update.authorName ?? 'Campus';
     return SizedBox(
-      width: 250,
-      child: Container(
-        decoration: softCardDecoration(context),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push('/update/${update.id}'),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  const IconTile(LucideIcons.megaphone, size: 36),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(update.category, style: t.labelMedium?.copyWith(color: context.cs.primary))),
-                  Text(timeAgo(update.createdAt), style: t.labelSmall),
-                ]),
-                const SizedBox(height: 10),
-                Text(update.title, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 4),
-                Expanded(child: Text(update.body, style: t.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                if (update.attachment != null)
-                  Row(children: [
-                    Icon(update.attachment!.isImage ? LucideIcons.image : LucideIcons.paperclip,
-                        size: 14, color: context.muted),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(update.attachment!.isImage ? 'Photo attached' : update.attachment!.name,
-                          style: t.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ]),
-              ]),
-            ),
+      width: 230,
+      child: AppCard(
+        onTap: () => context.push('/update/${update.id}'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            StatusChip(update.category, color: categoryColor(update.category)),
+            const Spacer(),
+            if (update.attachment != null)
+              Icon(update.attachment!.isImage ? LucideIcons.image : LucideIcons.paperclip, size: 15, color: context.muted),
+          ]),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Text(update.title, style: t.titleMedium?.copyWith(height: 1.3), maxLines: 3, overflow: TextOverflow.ellipsis),
+          ),
+          Text('$who · ${timeAgo(update.createdAt)}', style: t.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Tag colour for a campus-update category.
+Color categoryColor(String category) {
+  switch (category.toLowerCase()) {
+    case 'exam':
+    case 'exams':
+    case 'urgent':
+      return AppColors.accent;
+    case 'event':
+    case 'events':
+      return AppColors.primary;
+    case 'holiday':
+    case 'closure':
+      return const Color(0xFF2A6FB0);
+    default:
+      return AppColors.primaryLight;
+  }
+}
+
+/// Big shortcut tile (teachers and admins): dark ink or white.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.icon, required this.label, required this.onTap, this.dark = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = dark ? (context.isDark ? AppColors.primaryDark : AppColors.text) : context.cs.surface;
+    final fg = dark ? Colors.white : context.cs.onSurface;
+    return Material(
+      color: bg,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        side: dark ? BorderSide.none : BorderSide(color: context.line),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 92,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Icon(icon, size: 22, color: dark ? Colors.white : context.cs.primary),
+              Text(label, style: context.tt.labelLarge?.copyWith(color: fg), maxLines: 2),
+            ]),
           ),
         ),
       ),
@@ -267,7 +238,34 @@ class _UpdateCard extends StatelessWidget {
   }
 }
 
-/// "Upcoming event" card: next event from my clubs, with details and a one-tap join.
+/// Staff home: how many help posts are still open, with a button to the feed.
+class _OpenHelpCard extends ConsumerWidget {
+  const _OpenHelpCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tt;
+    final posts = ref.watch(helpFeedProvider(null)).valueOrNull;
+    final open = posts?.where((p) => !p.isResolved).length;
+    return TealCard(
+      onTap: () => context.push('/help'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Help requests you can answer', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text(open == null ? '–' : '$open',
+              style: t.displaySmall?.copyWith(color: Colors.white, fontSize: 40, height: 1)),
+          const SizedBox(width: 8),
+          Text('open in the feed', style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+        ]),
+        const SizedBox(height: 14),
+        OnTealButton(label: 'Open help feed', onPressed: () => context.push('/help')),
+      ]),
+    );
+  }
+}
+
+/// "Next up" teal card: next event from my clubs, with a one-tap join.
 class _WeekCard extends ConsumerWidget {
   const _WeekCard();
 
@@ -276,102 +274,55 @@ class _WeekCard extends ConsumerWidget {
     final t = context.tt;
     final events = ref.watch(myUpcomingEventsProvider).valueOrNull ?? const <ClubEvent>[];
     final next = events.isEmpty ? null : events.first;
+    final soft = Colors.white.withValues(alpha: 0.85);
 
     if (next == null) {
-      return AppCard(
-        child: Row(children: [
-          const IconTile(LucideIcons.calendarDays, size: 46),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('No upcoming events', style: t.titleMedium),
-              const SizedBox(height: 2),
-              Text('Join a club to see its events here.', style: t.bodySmall),
-            ]),
-          ),
-          OutlinedButton(
-            onPressed: () => context.push('/clubs'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 14)),
-            child: const Text('Explore'),
-          ),
+      return TealCard(
+        onTap: () => context.push('/clubs'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const OnTealPill('Next up'),
+          const SizedBox(height: 12),
+          Text('No upcoming events', style: t.titleLarge?.copyWith(color: Colors.white, fontSize: 20)),
+          const SizedBox(height: 4),
+          Text('Join a club to see its events here.', style: t.bodySmall?.copyWith(color: soft)),
+          const SizedBox(height: 14),
+          OnTealButton(label: 'Explore clubs', onPressed: () => context.push('/clubs')),
         ]),
       );
     }
 
-    return AppCard(
+    return TealCard(
+      onTap: () => context.push('/club/${next.clubId}'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const IconTile(LucideIcons.calendarDays, size: 46),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(next.title, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 2),
-              Text(next.location.isEmpty ? 'Club event' : next.location,
-                  style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ]),
+        Row(children: [
+          OnTealPill(events.length > 1 ? 'Next up · ${events.length} upcoming' : 'Next up'),
+          const Spacer(),
+          Flexible(
+            child: Text(eventLabel(next.startsAt),
+                style: t.labelMedium?.copyWith(color: soft), maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
-          if (events.length > 1) StatusChip('${events.length} upcoming'),
         ]),
         const SizedBox(height: 12),
-        // Date strip
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: context.cs.primaryContainer.withValues(alpha: context.isDark ? 1 : 0.55),
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          ),
-          child: Row(children: [
-            Icon(LucideIcons.clock, size: 16, color: context.cs.primary),
-            const SizedBox(width: 8),
-            Expanded(child: Text(eventLabel(next.startsAt), style: t.labelMedium)),
-            if (next.attendees > 0) Text('${next.attendees} going', style: t.labelSmall),
-          ]),
-        ),
+        Text(next.title,
+            style: t.titleLarge?.copyWith(color: Colors.white, fontSize: 20, height: 1.25),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
-            child: OutlinedButton(
-              onPressed: () => context.push('/club/${next.clubId}'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-              child: const Text('View details'),
+            child: Text(
+              [if (next.location.isNotEmpty) next.location, if (next.attendees > 0) '${next.attendees} going'].join(' · '),
+              style: t.bodySmall?.copyWith(color: soft),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 10),
-          Expanded(child: _RsvpButton(event: next)),
+          _RsvpButton(event: next),
         ]),
       ]),
     );
   }
-}
-
-/// White round icon button with a soft shadow (top bar).
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.child, required this.onTap, required this.tooltip});
-  final Widget child;
-  final VoidCallback onTap;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: context.cs.surface,
-            boxShadow: context.isDark ? null : AppColors.cardShadow,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(width: 42, height: 42, child: Center(child: child)),
-            ),
-          ),
-        ),
-      );
 }
 
 class _RsvpButton extends ConsumerStatefulWidget {
@@ -400,7 +351,13 @@ class _RsvpButtonState extends ConsumerState<_RsvpButton> {
 
   @override
   Widget build(BuildContext context) => FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.text,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: const StadiumBorder(),
+        ),
         onPressed: _toggle,
         icon: Icon(_going ? LucideIcons.check : LucideIcons.plus, size: 16),
         label: Text(_going ? 'Going' : 'Join event'),

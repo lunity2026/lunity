@@ -67,10 +67,12 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         child: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 96),
+          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 32),
           children: [
+            const PageHeader(title: 'Classrooms'),
+            const SizedBox(height: 16),
             SearchField(hint: 'Search classrooms', onChanged: (v) => setState(() => _query = v.trim())),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             // Teachers create classrooms; students join them with a code.
             if (canCreate)
               FilledButton.icon(
@@ -95,9 +97,9 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                 ),
               ]),
             ] else
-              OutlinedButton.icon(
+              FilledButton.icon(
                 onPressed: _join,
-                icon: const Icon(LucideIcons.key, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Join with classroom code'),
               ),
             const SizedBox(height: 16),
@@ -126,16 +128,11 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                   );
                 }
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('My classrooms · ${list.length}', style: context.tt.labelSmall),
-                  const SizedBox(height: 8),
+                  Text(canCreate ? 'Teaching · ${list.length}' : 'My classrooms · ${list.length}',
+                      style: context.tt.labelLarge),
+                  const SizedBox(height: 10),
                   CardList(children: [
-                    for (final c in list)
-                      ResourceTile(
-                        icon: LucideIcons.bookOpen,
-                        title: '${c.courseCode} · ${c.title}',
-                        subtitle: '${c.teacherName} · ${c.memberCount} members',
-                        onTap: () => context.push('/classroom/${c.id}'),
-                      ),
+                    for (var i = 0; i < list.length; i++) ClassroomCard(classroom: list[i], accent: i == 0),
                   ]),
                 ]);
               },
@@ -278,4 +275,66 @@ class _CreateClassroomSheetState extends ConsumerState<CreateClassroomSheet> {
           ),
         ),
       );
+}
+
+
+/// Classroom card: course initials tile, title, code · section · teacher, member count.
+class ClassroomCard extends StatelessWidget {
+  const ClassroomCard({super.key, required this.classroom, this.accent = false});
+  final Classroom classroom;
+
+  /// Solid teal initials tile (first card) instead of mint.
+  final bool accent;
+
+  String get _initials {
+    final words = classroom.title.split(RegExp(r'\s+')).where((w) => w.isNotEmpty && w[0].toUpperCase() != w[0].toLowerCase()).toList();
+    if (words.isEmpty) return classroom.courseCode.isEmpty ? '?' : classroom.courseCode.substring(0, 1).toUpperCase();
+    return words.take(2).map((w) => w[0].toUpperCase()).join();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = classroom;
+    final t = context.tt;
+    final meta = [c.courseCode, if ((c.section ?? '').isNotEmpty) 'Section ${c.section}', c.teacherName]
+        .where((e) => e.isNotEmpty)
+        .join(' · ');
+    return AppCard(
+      padding: const EdgeInsets.all(18),
+      onTap: () => context.push('/classroom/${c.id}'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accent ? context.cs.primary : context.cs.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(_initials,
+                style: t.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800, color: accent ? context.cs.onPrimary : context.cs.primary)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c.title, style: t.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(meta, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          Icon(LucideIcons.users, size: 14, color: context.muted),
+          const SizedBox(width: 6),
+          Text('${c.memberCount} ${c.memberCount == 1 ? 'member' : 'members'}', style: t.bodySmall),
+          const Spacer(),
+          if ((c.department ?? '').isNotEmpty) Text(c.department!, style: t.bodySmall),
+        ]),
+      ]),
+    );
+  }
 }

@@ -128,7 +128,10 @@ class ClubDetailsScreen extends ConsumerWidget {
                 ),
               ),
               const SliverToBoxAdapter(
-                child: TabBar(tabs: [Tab(text: 'Events'), Tab(text: 'Posts'), Tab(text: 'Members')]),
+                child: PillTabBar(
+                  margin: EdgeInsets.fromLTRB(AppTheme.pagePadding, 0, AppTheme.pagePadding, 8),
+                  tabs: [Tab(text: 'Events'), Tab(text: 'Posts'), Tab(text: 'Members')],
+                ),
               ),
             ],
             body: TabBarView(children: [

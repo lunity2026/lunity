@@ -90,159 +90,286 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     final stats = ref.watch(profileStatsProvider(widget.userId)).valueOrNull;
     final online = ref.watch(onlineUsersProvider).contains(widget.userId);
 
-    return Scaffold(
-      appBar: BrandAppBar(
-        title: const Text('Profile'),
-        actions: [
-          if (isMe) IconButton(onPressed: () => context.push('/settings'), icon: const Icon(LucideIcons.settings)),
-          if (!isMe && profile.hasValue)
-            IconButton(onPressed: () => _more(profile.value!), icon: const Icon(LucideIcons.moreVertical)),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(profileStatsProvider(widget.userId));
-          ref.invalidate(userPostsProvider(widget.userId));
-          await ref.refresh(profileProvider(widget.userId).future);
-        },
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 32),
-          children: [
-            AsyncSection<Profile>(
-              value: profile,
-              skeletons: 2,
-              onRetry: () => ref.invalidate(profileProvider(widget.userId)),
-              builder: (p) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SizedBox(height: 4),
-                // Profile card: avatar beside the name, bio, interests and three stat boxes.
+    final canPop = Navigator.of(context).canPop();
+    return PageTone(
+      teal: true,
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(profileStatsProvider(widget.userId));
+            ref.invalidate(userPostsProvider(widget.userId));
+            await ref.refresh(profileProvider(widget.userId).future);
+          },
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              Stack(children: [
+                // Teal band with the page title and round buttons.
                 Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: headerCardDecoration(context),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: context.cs.primaryContainer, width: 3),
-                        ),
-                        child: InitialsAvatar(name: p.fullName, imageUrl: p.avatarUrl, size: 78, online: online),
+                  height: 210,
+                  color: context.isDark ? AppColors.primaryDark : AppColors.primary,
+                  child: Stack(children: [
+                    Positioned(
+                      right: -50,
+                      top: -60,
+                      child: Container(
+                        width: 190,
+                        height: 190,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryLight),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(p.fullName, style: context.tt.titleLarge?.copyWith(fontSize: 20)),
-                          const SizedBox(height: 2),
-                          Text(p.designation ?? p.meta, style: context.tt.bodySmall),
-                          const SizedBox(height: 8),
-                          Wrap(spacing: 6, runSpacing: 6, children: [
-                            StatusChip(roleLabel(p.role)),
-                            if (online) const StatusChip('Active now', color: AppColors.success),
-                          ]),
+                    ),
+                    Positioned(
+                      left: -40,
+                      bottom: -90,
+                      child: Container(
+                        width: 160,
+                        height: 160,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryDark),
+                      ),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, AppTheme.pagePadding, 0),
+                        child: Row(children: [
+                          if (canPop) ...[
+                            RoundIconButton(
+                              icon: LucideIcons.chevronLeft,
+                              tooltip: 'Back',
+                              onTeal: true,
+                              onTap: () => context.pop(),
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: Text(isMe ? 'My profile' : 'Profile',
+                                style: context.tt.displaySmall?.copyWith(color: Colors.white, fontSize: 28)),
+                          ),
+                          if (isMe)
+                            RoundIconButton(
+                              icon: LucideIcons.settings,
+                              tooltip: 'Settings',
+                              onTeal: true,
+                              onTap: () => context.push('/settings'),
+                            ),
+                          if (!isMe && profile.hasValue)
+                            RoundIconButton(
+                              icon: LucideIcons.moreVertical,
+                              tooltip: 'More',
+                              onTeal: true,
+                              onTap: () => _more(profile.value!),
+                            ),
                         ]),
                       ),
-                    ]),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      Expanded(child: StatBlock(value: '${stats?.followers ?? '–'}', label: 'Followers', boxed: true)),
-                      const SizedBox(width: 8),
-                      Expanded(child: StatBlock(value: '${stats?.following ?? '–'}', label: 'Following', boxed: true)),
-                      const SizedBox(width: 8),
-                      Expanded(child: StatBlock(value: '${stats?.posts ?? '–'}', label: 'Posts', boxed: true)),
-                    ]),
-                    if ((p.bio ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Text('About', style: context.tt.titleMedium),
-                      const SizedBox(height: 4),
-                      LinkText(p.bio!, style: context.tt.bodyMedium),
-                    ],
-                    if (p.interests.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Text('Interests', style: context.tt.titleMedium),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (final i in p.interests)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: context.cs.primaryContainer.withValues(alpha: context.isDark ? 1 : 0.6),
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(i, style: context.tt.labelMedium?.copyWith(color: context.cs.primary)),
-                          ),
-                      ]),
-                    ],
+                    ),
                   ]),
                 ),
-                const SizedBox(height: 16),
-                if (isMe)
-                  OutlinedButton.icon(
-                    onPressed: () => context.push('/edit-profile'),
-                    icon: const Icon(LucideIcons.pencil, size: 16),
-                    label: const Text('Edit your profile'),
-                  )
-                else
-                  Row(children: [
-                    Expanded(
-                      child: (stats?.iFollow ?? false)
-                          ? OutlinedButton(onPressed: _busy ? null : () => _toggleFollow(true), child: const Text('Following'))
-                          : FilledButton(onPressed: _busy ? null : () => _toggleFollow(false), child: const Text('Follow')),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => openChatWith(context, ref, p.id),
-                        icon: const Icon(LucideIcons.messageCircle, size: 16),
-                        label: const Text('Message'),
+                // White profile card overlapping the band.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      AppTheme.pagePadding, 130 + MediaQuery.paddingOf(context).top * 0.5, AppTheme.pagePadding, 0),
+                  child: AsyncSection<Profile>(
+                    value: profile,
+                    skeletons: 1,
+                    onRetry: () => ref.invalidate(profileProvider(widget.userId)),
+                    builder: (p) => Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: context.cs.surface,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusLg + 4),
+                        boxShadow: context.isDark
+                            ? null
+                            : const [BoxShadow(color: Color(0x1A0F3D36), blurRadius: 28, offset: Offset(0, 10))],
                       ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          InitialsAvatar(name: p.fullName, imageUrl: p.avatarUrl, size: 76, online: online, square: true),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(p.fullName,
+                                  style: context.tt.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis),
+                              const SizedBox(height: 2),
+                              Text(
+                                [roleLabel(p.role), if ((p.designation ?? '').isNotEmpty) p.designation! else p.meta]
+                                    .where((e) => e.isNotEmpty)
+                                    .join(' · '),
+                                style: context.tt.bodySmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(spacing: 6, runSpacing: 6, children: [
+                                const StatusChip('Verified · Leading University'),
+                                if (online) const StatusChip('Active now', color: AppColors.success),
+                              ]),
+                            ]),
+                          ),
+                        ]),
+                        const SizedBox(height: 16),
+                        Row(children: [
+                          Expanded(child: _Stat(value: '${stats?.posts ?? '–'}', label: 'Posts')),
+                          const SizedBox(width: 8),
+                          Expanded(child: _Stat(value: '${stats?.followers ?? '–'}', label: 'Followers')),
+                          const SizedBox(width: 8),
+                          Expanded(child: _Stat(value: '${stats?.following ?? '–'}', label: 'Following')),
+                        ]),
+                      ]),
                     ),
-                  ]),
-                const SizedBox(height: 16),
-                ChipBar(labels: const ['Posts', 'About'], selected: _tab, onSelected: (i) => setState(() => _tab = i)),
-                const SizedBox(height: 16),
-                if (_tab == 0)
-                  AsyncSection<List<HelpPost>>(
-                    value: ref.watch(userPostsProvider(p.id)),
-                    builder: (posts) => posts.isEmpty
-                        ? const MessageBlock('No posts yet.', icon: LucideIcons.fileText)
-                        : CardList(children: [for (final post in posts) PostCard(key: ValueKey(post.id), post: post, compact: true)]),
-                  )
-                else
-                  AppCard(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      _About(LucideIcons.graduationCap, 'Role', p.role[0].toUpperCase() + p.role.substring(1)),
-                      if (p.universityId.isNotEmpty)
-                        _About(LucideIcons.badgeCheck, p.isStudent ? 'Student ID' : 'University ID', p.universityId),
-                      if ((p.department ?? '').isNotEmpty) _About(LucideIcons.building2, 'Department', p.department!),
-                      if ((p.batch ?? '').isNotEmpty) _About(LucideIcons.calendar, 'Batch', p.batch!),
-                      _About(LucideIcons.mail, 'University email', p.email),
-                    ]),
                   ),
+                ),
               ]),
-            ),
-          ],
+              if (profile.hasValue) _body(context, profile.value!, stats, isMe),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _body(BuildContext context, Profile p, ProfileStats? stats, bool isMe) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (isMe)
+          OutlinedButton.icon(
+            onPressed: () => context.push('/edit-profile'),
+            icon: const Icon(LucideIcons.pencil, size: 16),
+            label: const Text('Edit your profile'),
+          )
+        else
+          Row(children: [
+            Expanded(
+              child: (stats?.iFollow ?? false)
+                  ? OutlinedButton(onPressed: _busy ? null : () => _toggleFollow(true), child: const Text('Following'))
+                  : FilledButton(onPressed: _busy ? null : () => _toggleFollow(false), child: const Text('Follow')),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => openChatWith(context, ref, p.id),
+                icon: const Icon(LucideIcons.messageCircle, size: 16),
+                label: const Text('Message'),
+              ),
+            ),
+          ]),
+        const SizedBox(height: 16),
+        PillSwitch(labels: const ['Posts', 'About'], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
+        const SizedBox(height: 16),
+        if (_tab == 0)
+          AsyncSection<List<HelpPost>>(
+            value: ref.watch(userPostsProvider(p.id)),
+            builder: (posts) => posts.isEmpty
+                ? const MessageBlock('No posts yet.', icon: LucideIcons.fileText)
+                : CardList(children: [for (final post in posts) PostCard(key: ValueKey(post.id), post: post, compact: true)]),
+          )
+        else ...[
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Builder(builder: (_) {
+              final rows = <(String, String)>[
+                ('Email', p.email),
+                ('Role', roleLabel(p.role)),
+                if (p.universityId.isNotEmpty) (p.isStudent ? 'Student ID' : 'University ID', p.universityId),
+                if ((p.department ?? '').isNotEmpty) ('Department', p.department!),
+                if ((p.batch ?? '').isNotEmpty) ('Batch', p.batch!),
+              ];
+              return Column(children: [
+                for (var i = 0; i < rows.length; i++) _About(rows[i].$1, rows[i].$2, last: i == rows.length - 1),
+              ]);
+            }),
+          ),
+          if ((p.bio ?? '').isNotEmpty) ...[
+            const SectionHeader('About me'),
+            AppCard(child: LinkText(p.bio!, style: context.tt.bodyMedium)),
+          ],
+          if (p.interests.isNotEmpty) ...[
+            const SectionHeader('Interests'),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final i in p.interests) StatusChip(i),
+            ]),
+          ],
+          if (isMe) const _UpcomingActivities(),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Number in a light grey box (profile card).
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+  final String value, label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: context.isDark ? context.cs.surfaceContainerHighest : AppColors.canvas,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(value, style: context.tt.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(label, style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]),
+      );
+}
+
+/// My next club events, shown on my own profile's About tab.
+class _UpcomingActivities extends ConsumerWidget {
+  const _UpcomingActivities();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events = ref.watch(myUpcomingEventsProvider).valueOrNull ?? const <ClubEvent>[];
+    if (events.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHeader('Upcoming activities'),
+      for (final e in events.take(3))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: AppCard(
+            color: context.isDark ? context.cs.primaryContainer : AppColors.primaryContainer,
+            onTap: () => context.push('/club/${e.clubId}'),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e.title, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text([eventLabel(e.startsAt), if (e.location.isNotEmpty) e.location].join(' · '),
+                      style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              if (e.going) ...[const SizedBox(width: 8), StatusChip('Going', color: context.cs.primary)],
+            ]),
+          ),
+        ),
+    ]);
+  }
 }
 
 class _About extends StatelessWidget {
-  const _About(this.icon, this.label, this.value);
-  final IconData icon;
+  const _About(this.label, this.value, {this.last = false});
   final String label, value;
+  final bool last;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: context.line)),
+        ),
         child: Row(children: [
-          IconTile(icon, size: 36),
-          const SizedBox(width: 12),
+          Text(label, style: context.tt.bodySmall),
+          const SizedBox(width: 16),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: context.tt.labelSmall),
-              Text(value, style: context.tt.bodyMedium),
-            ]),
+            child: Text(value,
+                textAlign: TextAlign.right,
+                style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
           ),
         ]),
       );

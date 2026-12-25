@@ -55,6 +55,7 @@ class _PostCardState extends ConsumerState<PostCard> {
     final t = context.tt;
     final online = ref.watch(onlineUsersProvider).contains(p.authorId);
     return AppCard(
+      padding: const EdgeInsets.all(18),
       // Club and community posts open their own page, separate from Help.
       onTap: () => context.push(p.isSpacePost ? '/space-post/${p.id}' : '/post/${p.id}'),
       child: Column(
@@ -86,10 +87,10 @@ class _PostCardState extends ConsumerState<PostCard> {
           // Topic and Open/Resolved belong to Help questions only.
           if (!p.isSpacePost) ...[
             const SizedBox(height: 12),
-            Wrap(spacing: 8, children: [
-              TagChip(p.topicLabel),
+            Wrap(spacing: 6, children: [
               StatusChip(p.isResolved ? 'Resolved' : 'Open',
                   color: p.isResolved ? AppColors.success : context.cs.primary),
+              StatusChip(p.topicLabel, color: AppColors.textMuted),
             ]),
           ],
           const SizedBox(height: 12),

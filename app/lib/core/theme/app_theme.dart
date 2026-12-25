@@ -6,8 +6,8 @@ import 'app_colors.dart';
 /// Light and dark themes built from the LUnity design system (UI Kit v1.0).
 class AppTheme {
   static const double radiusSm = 10;
-  static const double radiusMd = 12;
-  static const double radiusLg = 16;
+  static const double radiusMd = 16;
+  static const double radiusLg = 22;
   static const double radiusXl = 26;
   static const double pagePadding = 20;
 
@@ -115,7 +115,7 @@ class AppTheme {
           minimumSize: const Size(64, 50),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd + 2)),
           textStyle: buttonText,
         ),
       ),
@@ -125,7 +125,7 @@ class AppTheme {
           elevation: 0,
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd + 2)),
           textStyle: buttonText,
         ),
       ),
@@ -136,7 +136,7 @@ class AppTheme {
           foregroundColor: scheme.primary,
           backgroundColor: scheme.surface,
           side: BorderSide(color: dark ? scheme.outline : const Color(0xFFCFE3DC)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd + 2)),
           textStyle: buttonText,
         ),
       ),
@@ -174,7 +174,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLg),
-          side: BorderSide(color: dark ? scheme.outline : const Color(0xFFEEF3F1)),
+          side: dark ? BorderSide(color: scheme.outline) : BorderSide.none,
         ),
       ),
       dividerTheme: DividerThemeData(color: scheme.outline, space: 1, thickness: 1),
@@ -211,15 +211,15 @@ class AppTheme {
         unselectedLabelTextStyle: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: scheme.onPrimary,
-        unselectedLabelColor: scheme.onSurfaceVariant,
+        labelColor: dark ? scheme.onPrimary : Colors.white,
+        unselectedLabelColor: scheme.onSurface,
         labelStyle: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700),
         unselectedLabelStyle: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w500),
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         splashBorderRadius: BorderRadius.circular(100),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-        indicator: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(100)),
+        indicator: BoxDecoration(color: dark ? scheme.primary : AppColors.text, borderRadius: BorderRadius.circular(100)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,

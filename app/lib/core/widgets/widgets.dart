@@ -146,11 +146,15 @@ class SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final none = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+      borderRadius: BorderRadius.circular(100),
       borderSide: BorderSide.none,
     );
     return Container(
-      decoration: softCardDecoration(context, radius: AppTheme.radiusMd),
+      decoration: BoxDecoration(
+        color: context.cs.surface,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: context.line),
+      ),
       child: TextField(
         controller: controller,
         onChanged: onChanged,
@@ -166,7 +170,7 @@ class SearchField extends StatelessWidget {
           border: none,
           enabledBorder: none,
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            borderRadius: BorderRadius.circular(100),
             borderSide: BorderSide(color: context.cs.primary, width: 1.4),
           ),
           prefixIcon: Icon(LucideIcons.search, size: 18, color: context.muted),
@@ -188,11 +192,14 @@ class SearchField extends StatelessWidget {
 // Avatars, chips, cards
 // =====================================================================
 class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, required this.name, this.size = 40, this.imageUrl, this.online = false});
+  const InitialsAvatar({super.key, required this.name, this.size = 40, this.imageUrl, this.online = false, this.square = false});
   final String name;
   final double size;
   final String? imageUrl;
   final bool online;
+
+  /// Rounded square instead of a circle (profile header, home greeting).
+  final bool square;
 
   // Teal-family tones so every person gets a consistent, on-brand colour.
   static const _tones = [
@@ -211,7 +218,8 @@ class InitialsAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        shape: square ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: square ? BorderRadius.circular(size * 0.3) : null,
         gradient: LinearGradient(colors: tone, begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
       child: Text(
@@ -220,17 +228,20 @@ class InitialsAvatar extends StatelessWidget {
       ),
     );
     final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
-    final avatar = hasImage
-        ? ClipOval(
-            child: Image.network(
-              imageUrl!,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => fallback,
-            ),
+    final image = hasImage
+        ? Image.network(
+            imageUrl!,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => fallback,
           )
-        : fallback;
+        : null;
+    final avatar = image == null
+        ? fallback
+        : square
+            ? ClipRRect(borderRadius: BorderRadius.circular(size * 0.3), child: image)
+            : ClipOval(child: image);
     if (!online) return avatar;
     final dot = size * 0.28;
     return Stack(
@@ -265,6 +276,9 @@ class TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = context.cs;
+    // Selected chips are dark ink (teal in dark mode), like the new design.
+    final ink = context.isDark ? cs.primary : AppColors.text;
+    final onInk = context.isDark ? cs.onPrimary : Colors.white;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -272,24 +286,22 @@ class TagChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(100),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? cs.primary : cs.surface,
+            color: selected ? ink : cs.surface,
             borderRadius: BorderRadius.circular(100),
-            border: Border.all(color: selected ? cs.primary : cs.outline),
-            boxShadow: selected && !context.isDark
-                ? [BoxShadow(color: cs.primary.withValues(alpha: 0.22), blurRadius: 10, offset: const Offset(0, 4))]
-                : null,
+            border: Border.all(color: selected ? ink : cs.outline),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: selected ? cs.onPrimary : cs.onSurface),
+              Icon(icon, size: 14, color: selected ? onInk : cs.onSurface),
               const SizedBox(width: 5),
             ],
             Text(label,
-                style: context.tt.labelMedium?.copyWith(
-                    color: selected ? cs.onPrimary : cs.onSurface,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
+                style: context.tt.labelLarge?.copyWith(
+                    fontSize: 13.5,
+                    color: selected ? onInk : cs.onSurface,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
           ]),
         ),
       ),
@@ -307,7 +319,7 @@ class ChipBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: labels.length,
@@ -328,14 +340,15 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? context.cs.primary;
+    // Soft pastel tag: tinted background, darker text of the same colour.
+    final text = context.isDark ? c : Color.lerp(c, Colors.black, 0.25)!;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(100)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
-        Text(label, style: context.tt.labelMedium?.copyWith(color: c, fontSize: 12)),
-      ]),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: context.isDark ? 0.2 : 0.13),
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Text(label, style: context.tt.labelMedium?.copyWith(color: text, fontSize: 11.5, fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -352,7 +365,7 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 10),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: context.tt.titleLarge?.copyWith(fontSize: 16.5))),
+          Expanded(child: Text(title, style: context.tt.titleLarge)),
           if (actionLabel != null)
             TextButton(
               onPressed: onAction,
@@ -398,7 +411,7 @@ class AppCard extends StatelessWidget {
 BoxDecoration softCardDecoration(BuildContext context, {Color? color, double radius = AppTheme.radiusLg}) => BoxDecoration(
       color: color ?? context.cs.surface,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: context.isDark ? context.line : const Color(0xFFEDF2F0)),
+      border: context.isDark ? Border.all(color: context.line) : null,
       boxShadow: context.isDark ? null : AppColors.cardShadow,
     );
 
@@ -1016,7 +1029,11 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.leading,
     this.automaticallyImplyLeading = true,
+    this.large = false,
   });
+
+  /// Big page title (tab pages such as "Help feed" or "Classrooms").
+  final bool large;
 
   final Widget title;
   final String? subtitle;
@@ -1024,7 +1041,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final bool automaticallyImplyLeading;
 
-  double get _height => subtitle == null ? 60 : 68;
+  double get _height => large ? 80 : (subtitle == null ? 60 : 68);
 
   @override
   Size get preferredSize => Size.fromHeight(_height);
@@ -1037,6 +1054,10 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: _height,
       leading: leading,
       automaticallyImplyLeading: automaticallyImplyLeading,
+      titleTextStyle: large ? t.displaySmall?.copyWith(fontSize: 30) : null,
+      titleSpacing: large && leading == null && !(automaticallyImplyLeading && Navigator.of(context).canPop())
+          ? AppTheme.pagePadding
+          : null,
       title: subtitle == null
           ? title
           : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1044,7 +1065,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
               const SizedBox(height: 2),
               Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall),
             ]),
-      actions: actions == null ? null : [...actions!, const SizedBox(width: 6)],
+      actions: actions == null ? null : [...actions!, SizedBox(width: large ? AppTheme.pagePadding - 4 : 6)],
     );
   }
 }
@@ -1166,6 +1187,233 @@ class _LinkTextState extends State<LinkText> {
       maxLines: widget.maxLines,
       overflow: widget.overflow,
       textAlign: widget.textAlign,
+    );
+  }
+}
+
+
+// =====================================================================
+// New look: round icon buttons, big page headers, pill tabs
+// =====================================================================
+
+/// Round 46 px icon button: white with a hairline, or solid teal when [filled].
+/// Shows a small amber dot or a count badge when [badge] is above zero.
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.filled = false,
+    this.badge = 0,
+    this.onTeal = false,
+    this.size = 46,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool filled;
+  final int badge;
+
+  /// For use on a teal header: see-through white circle with a white icon.
+  final bool onTeal;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    final bg = onTeal ? Colors.white.withValues(alpha: 0.18) : (filled ? cs.primary : cs.surface);
+    final fg = onTeal || filled ? Colors.white : cs.onSurface;
+    Widget glyph = Icon(icon, size: 20, color: fg);
+    if (badge > 0) {
+      glyph = Badge(
+        backgroundColor: AppColors.accent,
+        textColor: AppColors.text,
+        label: Text(badge > 99 ? '99+' : '$badge'),
+        child: glyph,
+      );
+    }
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: bg,
+        shape: CircleBorder(
+          side: onTeal || filled ? BorderSide.none : BorderSide(color: context.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(width: size, height: size, child: Center(child: glyph)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Big page title row used at the top of tab pages: title (and a small line above it)
+/// on the left, round buttons on the right.
+class PageHeader extends StatelessWidget {
+  const PageHeader({super.key, required this.title, this.overline, this.actions = const [], this.leading, this.trailingTitle});
+  final String title;
+  final String? overline;
+  final List<Widget> actions;
+  final Widget? leading;
+
+  /// Small widget right after the title (e.g. a "Teacher" tag).
+  final Widget? trailingTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tt;
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      if (leading != null) ...[leading!, const SizedBox(width: 12)],
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          if (overline != null) Text(overline!, style: t.bodySmall),
+          Row(children: [
+            Flexible(
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.displaySmall?.copyWith(fontSize: leading == null ? 30 : 26)),
+            ),
+            if (trailingTitle != null) ...[const SizedBox(width: 10), trailingTitle!],
+          ]),
+        ]),
+      ),
+      for (var i = 0; i < actions.length; i++) ...[
+        if (i > 0) const SizedBox(width: 10),
+        actions[i],
+      ],
+    ]);
+  }
+}
+
+/// White pill holding a [TabBar]; the selected tab is a dark pill (see the theme).
+class PillTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const PillTabBar({super.key, required this.tabs, this.controller, this.margin = EdgeInsets.zero});
+  final List<Widget> tabs;
+  final TabController? controller;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(50);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: margin,
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: context.cs.surface,
+            borderRadius: BorderRadius.circular(100),
+            border: Border.all(color: context.line),
+          ),
+          child: TabBar(controller: controller, tabs: tabs),
+        ),
+      );
+}
+
+/// Solid teal feature card (next class, next event, review count…).
+class TealCard extends StatelessWidget {
+  const TealCard({super.key, required this.child, this.onTap});
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: context.isDark ? AppColors.primaryDark : AppColors.primary,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg + 2),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: child),
+          ),
+        ),
+      );
+}
+
+/// Small see-through pill for text on a teal card ("Next up · Today").
+class OnTealPill extends StatelessWidget {
+  const OnTealPill(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(100)),
+        child: Text(label, style: context.tt.labelMedium?.copyWith(color: Colors.white)),
+      );
+}
+
+/// White pill button for use on a teal card.
+class OnTealButton extends StatelessWidget {
+  const OnTealButton({super.key, required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.text,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: const StadiumBorder(),
+          textStyle: context.tt.labelLarge?.copyWith(fontSize: 13),
+        ),
+        child: Text(label),
+      );
+}
+
+/// Two or three options in a white pill; the chosen one is a dark pill.
+class PillSwitch extends StatelessWidget {
+  const PillSwitch({super.key, required this.labels, required this.selected, required this.onChanged});
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.isDark ? context.cs.primary : AppColors.text;
+    final onInk = context.isDark ? context.cs.onPrimary : Colors.white;
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: context.cs.surface,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: context.line),
+      ),
+      child: Row(children: [
+        for (var i = 0; i < labels.length; i++)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: i == selected,
+              child: InkWell(
+                onTap: () => onChanged(i),
+                borderRadius: BorderRadius.circular(100),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: i == selected ? ink : Colors.transparent,
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text(labels[i],
+                      style: context.tt.labelLarge?.copyWith(
+                          color: i == selected ? onInk : context.cs.onSurface,
+                          fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500)),
+                ),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }
