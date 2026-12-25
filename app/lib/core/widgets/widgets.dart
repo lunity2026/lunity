@@ -740,7 +740,18 @@ class BrandMark extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(LucideIcons.graduationCap, size: size * 0.52, color: onDark ? AppColors.primary : Colors.white),
+      clipBehavior: Clip.antiAlias,
+      // The real app logo (same image as the phone icon); the white version stays an icon.
+      child: onDark
+          ? Icon(LucideIcons.graduationCap, size: size * 0.52, color: AppColors.primary)
+          : Image.asset(
+              'assets/icon/app_icon.png',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, __, ___) => Icon(LucideIcons.graduationCap, size: size * 0.52, color: Colors.white),
+            ),
     );
   }
 }

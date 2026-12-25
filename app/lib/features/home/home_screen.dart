@@ -42,31 +42,38 @@ class HomeScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 24),
             children: [
-              // Greeting row: my photo, name, search and notifications.
+              // Top row: app logo with the name and greeting, then search, notifications and my photo.
               Row(children: [
-                InkWell(
-                  onTap: profile == null ? null : () => context.push('/profile/${profile.id}'),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Hero(
-                    tag: 'me-avatar',
-                    child: InitialsAvatar(name: profile?.fullName ?? '…', size: 48, imageUrl: profile?.avatarUrl, square: true),
-                  ),
-                ),
+                const BrandMark(size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${_greeting()},', style: t.bodySmall),
-                    Text(profile?.fullName ?? 'Welcome',
-                        style: t.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('LUnity',
+                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: context.cs.primary, height: 1.1)),
+                    Text('${_greeting()}, ${profile?.firstName ?? 'there'}',
+                        style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
                 ),
-                RoundIconButton(icon: LucideIcons.search, tooltip: 'Search', onTap: () => context.push('/search')),
-                const SizedBox(width: 10),
+                RoundIconButton(icon: LucideIcons.search, tooltip: 'Search', size: 42, onTap: () => context.push('/search')),
+                const SizedBox(width: 8),
                 RoundIconButton(
                   icon: LucideIcons.bell,
                   tooltip: 'Notifications',
+                  size: 42,
                   badge: unreadAlerts,
                   onTap: () => context.push('/notifications'),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: 'My profile',
+                  child: InkWell(
+                    onTap: profile == null ? null : () => context.push('/profile/${profile.id}'),
+                    customBorder: const CircleBorder(),
+                    child: Hero(
+                      tag: 'me-avatar',
+                      child: InitialsAvatar(name: profile?.fullName ?? '…', size: 42, imageUrl: profile?.avatarUrl),
+                    ),
+                  ),
                 ),
               ]),
               const SizedBox(height: 20),
