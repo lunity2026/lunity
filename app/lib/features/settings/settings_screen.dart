@@ -32,7 +32,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Text('Security', style: sheet.tt.titleLarge),
           ),
           ListTile(
-            leading: const Icon(LucideIcons.key),
+            leading: const IconTile(LucideIcons.key, size: 40),
             title: const Text('Reset password'),
             subtitle: const Text('Send a password reset link'),
             onTap: () {
@@ -41,7 +41,7 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           ListTile(
-            leading: const Icon(LucideIcons.download),
+            leading: const IconTile(LucideIcons.download, size: 40),
             title: const Text('Export my data'),
             subtitle: const Text('Get a copy of your profile and activity'),
             onTap: () {
@@ -120,7 +120,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: BrandAppBar(
-        subtitle: 'Make LUnity work for you.',title: const Text('Settings')),
+        large: true, title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 32),
         children: [
@@ -128,7 +128,7 @@ class SettingsScreen extends ConsumerWidget {
             AppCard(
               onTap: () => context.push('/profile/${me.id}'),
               child: Row(children: [
-                InitialsAvatar(name: me.fullName, imageUrl: me.avatarUrl, size: 52),
+                InitialsAvatar(name: me.fullName, imageUrl: me.avatarUrl, size: 52, square: true),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -143,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
           if (me?.isAdmin ?? false)
             section('Administration', [
               ListTile(
-                leading: const Icon(LucideIcons.layoutDashboard),
+                leading: const IconTile(LucideIcons.layoutDashboard, size: 40),
                 title: const Text('Admin dashboard'),
                 subtitle: const Text('Approvals, reports, announcements'),
                 trailing: const Icon(LucideIcons.chevronRight, size: 18),
@@ -152,21 +152,21 @@ class SettingsScreen extends ConsumerWidget {
             ]),
           section('Account & privacy', [
             ListTile(
-              leading: const Icon(LucideIcons.lock),
+              leading: const IconTile(LucideIcons.lock, size: 40),
               title: const Text('Security'),
               subtitle: const Text('Password reset, export data, delete account'),
               trailing: const Icon(LucideIcons.chevronRight, size: 18),
               onTap: me == null ? null : () => _security(context, ref, me.email),
             ),
             ListTile(
-              leading: const Icon(LucideIcons.inbox),
+              leading: const IconTile(LucideIcons.inbox, size: 40),
               title: const Text('Message privacy'),
               subtitle: const Text("Requests from people you don't follow"),
               trailing: const Icon(LucideIcons.chevronRight, size: 18),
               onTap: () => context.push('/requests'),
             ),
             ListTile(
-              leading: const Icon(LucideIcons.ban),
+              leading: const IconTile(LucideIcons.ban, size: 40),
               title: const Text('Blocked accounts'),
               trailing: const Icon(LucideIcons.chevronRight, size: 18),
               onTap: () => context.push('/blocked'),
@@ -174,7 +174,7 @@ class SettingsScreen extends ConsumerWidget {
           ]),
           section('Preferences', [
             SwitchListTile(
-              secondary: const Icon(LucideIcons.bellRing),
+              secondary: const IconTile(LucideIcons.bellRing, size: 40),
               title: const Text('In-app alerts'),
               subtitle: const Text('Live banners for messages and campus updates'),
               value: alerts,
@@ -183,21 +183,21 @@ class SettingsScreen extends ConsumerWidget {
           ]),
           section('Help & information', [
             ListTile(
-              leading: const Icon(LucideIcons.bookOpen),
+              leading: const IconTile(LucideIcons.bookOpen, size: 40),
               title: const Text('Community guidelines'),
               onTap: () => _info(context, 'Community guidelines',
                   'Be kind and respectful. Help others learn. Cite your sources. Never share passwords or private university records. '
                   'Report anything that breaks these rules; moderators review every report.'),
             ),
             ListTile(
-              leading: const Icon(LucideIcons.shield),
+              leading: const IconTile(LucideIcons.shield, size: 40),
               title: const Text('Privacy & terms'),
               onTap: () => _info(context, 'Privacy & terms',
                   'LUnity stores your profile, posts and messages in a secured database. Only verified campus members can see profiles. '
                   'Messages are visible only to the people in the conversation. You can export your data or ask an admin to delete your account at any time.'),
             ),
             ListTile(
-              leading: const Icon(LucideIcons.info),
+              leading: const IconTile(LucideIcons.info, size: 40),
               title: const Text('About LUnity'),
               subtitle: const Text('Version 1.0 · Leading University'),
               onTap: () => showAboutDialog(

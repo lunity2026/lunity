@@ -59,10 +59,11 @@ class ClubDetailsScreen extends ConsumerWidget {
           title: Text(c?.name ?? 'Club'),
           actions: [
             if (c != null && !c.awaitingApproval && (c.isOfficer || (me?.isAdmin ?? false)))
-              IconButton(
+              RoundIconButton(
+                icon: LucideIcons.userPlus,
                 tooltip: 'Invite people',
-                icon: const Icon(LucideIcons.userPlus),
-                onPressed: () => _invite(context, c),
+                size: 42,
+                onTap: () => _invite(context, c),
               ),
           ],
         ),
@@ -82,9 +83,8 @@ class ClubDetailsScreen extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 12),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: headerCardDecoration(context),
+                  child: SpaceHeaderCard(
+                    bannerIcon: clubIcon(c.category),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         EditableSpacePhoto(

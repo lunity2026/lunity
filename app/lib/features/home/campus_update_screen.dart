@@ -64,9 +64,8 @@ class CampusUpdateScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(campusUpdateProvider(updateId)),
               builder: (u) {
                 final t = context.tt;
-                return Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: headerCardDecoration(context),
+                return SpaceHeaderCard(
+                  bannerIcon: LucideIcons.megaphone,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       const IconTile(LucideIcons.megaphone, size: 40),

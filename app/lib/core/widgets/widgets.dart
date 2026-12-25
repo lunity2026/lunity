@@ -864,8 +864,8 @@ class StepBar extends StatelessWidget {
   }
 }
 
-/// Layout for login, sign-up, role and verify: light page with a soft mint glow,
-/// centred logo and heading, and the form in a white card below.
+/// Layout for login, sign-up, role and verify: teal band with the logo at the top,
+/// and the heading and form in a white card that overlaps the band.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
@@ -890,104 +890,111 @@ class AuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tt;
     final cs = context.cs;
+    final teal = context.isDark ? AppColors.primaryDark : AppColors.primary;
     return PageTone(
+      teal: true,
       child: Scaffold(
-        body: Stack(children: [
-          // Soft mint glow behind the logo.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 340,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [cs.primaryContainer, cs.primaryContainer.withValues(alpha: 0)],
+        body: SingleChildScrollView(
+          child: Stack(children: [
+            // Teal band with soft circles.
+            Container(
+              height: 300 + MediaQuery.paddingOf(context).top,
+              color: teal,
+              child: Stack(children: [
+                Positioned(
+                  right: -60,
+                  top: -70,
+                  child: Container(
+                    width: 220,
+                    height: 220,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryLight),
+                  ),
                 ),
-              ),
+                Positioned(
+                  left: -50,
+                  bottom: -90,
+                  child: Container(
+                    width: 180,
+                    height: 180,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryDark),
+                  ),
+                ),
+              ]),
             ),
-          ),
-          Positioned(
-            top: -70,
-            right: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primary.withValues(alpha: 0.06)),
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            SafeArea(
+              child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 480),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      if (onBack != null)
-                        Material(
-                          color: cs.surface,
-                          shape: const CircleBorder(),
-                          elevation: 0,
-                          child: IconButton(
-                            onPressed: onBack,
-                            tooltip: 'Back',
-                            icon: Icon(LucideIcons.arrowLeft, color: cs.onSurface, size: 20),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 48),
-                      const Spacer(),
-                      if (step != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(color: cs.surface, borderRadius: BorderRadius.circular(100)),
-                          child: Text('Step $step of $totalSteps',
-                              style: t.labelMedium?.copyWith(color: cs.primary, fontSize: 12)),
-                        ),
-                    ]),
-                    const SizedBox(height: 8),
-                    const Center(child: BrandMark(size: 68)),
-                    const SizedBox(height: 12),
-                    Text('LUnity',
-                        textAlign: TextAlign.center,
-                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                    Text('LEADING UNIVERSITY',
-                        textAlign: TextAlign.center,
-                        style: t.labelSmall?.copyWith(letterSpacing: 1.6, fontSize: 10, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 22),
-                    if (eyebrow != null) ...[
-                      Text(eyebrow!.toUpperCase(),
-                          textAlign: TextAlign.center,
-                          style: t.labelSmall?.copyWith(color: cs.primary, letterSpacing: 1.3, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 6),
-                    ],
-                    Text(title, textAlign: TextAlign.center, style: t.headlineSmall),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 6),
-                      Text(subtitle!, textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: context.muted)),
-                    ],
-                    if (step != null) ...[
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: StepBar(step: step!, total: totalSteps),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      SizedBox(
+                        height: 48,
+                        child: Row(children: [
+                          if (onBack != null)
+                            RoundIconButton(icon: LucideIcons.chevronLeft, tooltip: 'Back', onTeal: true, size: 44, onTap: onBack),
+                          const Spacer(),
+                          if (step != null) OnTealPill('Step $step of $totalSteps'),
+                        ]),
                       ),
-                    ],
-                    const SizedBox(height: 22),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                      decoration: softCardDecoration(context, radius: AppTheme.radiusXl - 4),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-                    ),
-                  ]),
+                      const SizedBox(height: 4),
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: const BrandMark(size: 64),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text('LUnity',
+                          textAlign: TextAlign.center,
+                          style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                      Text('LEADING UNIVERSITY',
+                          textAlign: TextAlign.center,
+                          style: t.labelSmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              letterSpacing: 1.6,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                        decoration: BoxDecoration(
+                          color: cs.surface,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                          boxShadow: context.isDark
+                              ? null
+                              : const [BoxShadow(color: Color(0x1F0F3D36), blurRadius: 30, offset: Offset(0, 12))],
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          if (eyebrow != null) ...[
+                            Text(eyebrow!.toUpperCase(),
+                                style: t.labelSmall?.copyWith(color: cs.primary, letterSpacing: 1.3, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 6),
+                          ],
+                          Text(title, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 6),
+                            Text(subtitle!, style: t.bodyMedium?.copyWith(color: context.muted)),
+                          ],
+                          if (step != null) ...[
+                            const SizedBox(height: 16),
+                            StepBar(step: step!, total: totalSteps),
+                          ],
+                          const SizedBox(height: 20),
+                          ...children,
+                        ]),
+                      ),
+                    ]),
+                  ),
                 ),
               ),
             ),
-          ),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -1061,9 +1068,23 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     // Plain, light top bar: page background, dark title, no gradient.
     final t = context.tt;
+    final showBack = leading == null && automaticallyImplyLeading && Navigator.of(context).canPop();
     return AppBar(
       toolbarHeight: _height,
-      leading: leading,
+      leadingWidth: showBack ? 70 : null,
+      leading: showBack
+          ? Padding(
+              padding: const EdgeInsets.only(left: AppTheme.pagePadding - 4),
+              child: Center(
+                child: RoundIconButton(
+                  icon: LucideIcons.chevronLeft,
+                  tooltip: 'Back',
+                  size: 42,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            )
+          : leading,
       automaticallyImplyLeading: automaticallyImplyLeading,
       titleTextStyle: large ? t.displaySmall?.copyWith(fontSize: 30) : null,
       titleSpacing: large && leading == null && !(automaticallyImplyLeading && Navigator.of(context).canPop())
@@ -1076,10 +1097,41 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
               const SizedBox(height: 2),
               Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall),
             ]),
-      actions: actions == null ? null : [...actions!, SizedBox(width: large ? AppTheme.pagePadding - 4 : 6)],
+      actions: actions == null
+          ? null
+          : [
+              for (final a in actions!)
+                a is IconButton
+                    ? _roundAction(context, a)
+                    : a is RoundIconButton
+                        ? Padding(padding: const EdgeInsets.only(left: 8), child: Center(child: a))
+                        : a,
+              SizedBox(width: AppTheme.pagePadding - 4),
+            ],
     );
   }
 }
+
+/// Puts a plain top-bar IconButton in a white circle with a hairline, like [RoundIconButton].
+Widget _roundAction(BuildContext context, IconButton b) => Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Material(
+        color: context.cs.surface,
+        shape: CircleBorder(side: BorderSide(color: context.line)),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox.square(
+          dimension: 42,
+          child: IconButton(
+            onPressed: b.onPressed,
+            tooltip: b.tooltip,
+            icon: b.icon,
+            iconSize: 20,
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(shape: const CircleBorder()),
+          ),
+        ),
+      ),
+    );
 
 /// White elevated card used for the header block on detail pages.
 BoxDecoration headerCardDecoration(BuildContext context) => softCardDecoration(context, radius: AppTheme.radiusLg + 2);
@@ -1424,6 +1476,56 @@ class PillSwitch extends StatelessWidget {
               ),
             ),
           ),
+      ]),
+    );
+  }
+}
+
+
+/// White header card with a teal banner across the top (club, group and update pages).
+class SpaceHeaderCard extends StatelessWidget {
+  const SpaceHeaderCard({super.key, required this.child, this.bannerIcon});
+  final Widget child;
+
+  /// Faint large icon drawn on the banner.
+  final IconData? bannerIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final teal = context.isDark ? AppColors.primaryDark : AppColors.primary;
+    return Container(
+      decoration: softCardDecoration(context, radius: AppTheme.radiusLg + 2),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          height: 84,
+          child: ColoredBox(
+            color: teal,
+            child: Stack(children: [
+              Positioned(
+                right: -40,
+                top: -50,
+                child: Container(
+                  width: 150,
+                  height: 150,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryLight),
+                ),
+              ),
+              Positioned(
+                left: -30,
+                bottom: -70,
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryDark),
+                ),
+              ),
+              if (bannerIcon != null)
+                Center(child: Icon(bannerIcon, size: 38, color: Colors.white.withValues(alpha: 0.85))),
+            ]),
+          ),
+        ),
+        Padding(padding: const EdgeInsets.all(16), child: child),
       ]),
     );
   }

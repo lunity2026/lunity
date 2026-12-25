@@ -298,8 +298,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final status = _otherTyping ? 'typing…' : (online ? 'Active now' : (_other?.meta ?? ''));
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
+      appBar: BrandAppBar(
         title: InkWell(
           onTap: _otherId == null ? null : () => context.push('/profile/$_otherId'),
           child: Row(children: [
@@ -416,10 +415,10 @@ class _Bubble extends ConsumerWidget {
     final bg = mine ? context.cs.primary : context.cs.surface;
     final fg = mine ? context.cs.onPrimary : context.cs.onSurface;
     final radius = BorderRadius.only(
-      topLeft: const Radius.circular(16),
-      topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(mine ? 16 : 6),
-      bottomRight: Radius.circular(mine ? 6 : 16),
+      topLeft: const Radius.circular(20),
+      topRight: const Radius.circular(20),
+      bottomLeft: Radius.circular(mine ? 20 : 6),
+      bottomRight: Radius.circular(mine ? 6 : 20),
     );
     final metaColor = mine ? context.cs.onPrimary.withValues(alpha: 0.8) : context.muted;
 
@@ -564,11 +563,19 @@ class _Composer extends StatelessWidget {
               ),
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: controller,
-                builder: (_, v, __) => IconButton(
-                  tooltip: 'Send',
-                  onPressed: sending || v.text.trim().isEmpty ? null : onSend,
-                  icon: Icon(LucideIcons.send, color: v.text.trim().isEmpty ? context.muted : context.cs.primary),
-                ),
+                builder: (_, v, __) {
+                  final ready = !sending && v.text.trim().isNotEmpty;
+                  return Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: RoundIconButton(
+                      icon: LucideIcons.send,
+                      tooltip: 'Send',
+                      size: 42,
+                      filled: ready,
+                      onTap: ready ? onSend : null,
+                    ),
+                  );
+                },
               ),
             ]),
           ),

@@ -50,7 +50,14 @@ class _SplashScreenState extends State<SplashScreen> {
                   duration: const Duration(milliseconds: 700),
                   curve: Curves.easeOutBack,
                   builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                  child: const BrandMark(size: 92, onDark: true),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(32),
+                    ),
+                    child: const BrandMark(size: 92),
+                  ),
                 ),
                 const SizedBox(height: 26),
                 Text('LUnity',

@@ -55,9 +55,8 @@ class GroupDetailsScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 16, AppTheme.pagePadding, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: headerCardDecoration(context),
+                    SpaceHeaderCard(
+                      bannerIcon: c.isPublic ? LucideIcons.users : LucideIcons.lock,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           EditableSpacePhoto(

@@ -247,8 +247,8 @@ class AppTheme {
       ),
       iconTheme: IconThemeData(color: scheme.onSurface),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: dark ? scheme.primary : AppColors.text,
+        foregroundColor: dark ? scheme.onPrimary : Colors.white,
         elevation: 4,
         highlightElevation: 6,
         extendedTextStyle: buttonText,

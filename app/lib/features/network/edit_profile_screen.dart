@@ -173,9 +173,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         : 'Make yourself at home.',
                     style: context.tt.bodySmall),
                 const SizedBox(height: 16),
-                Row(children: [
+                AppCard(child: Row(children: [
                   Stack(children: [
-                    InitialsAvatar(name: p.fullName, imageUrl: _avatarUrl, size: 80),
+                    InitialsAvatar(name: p.fullName, imageUrl: _avatarUrl, size: 76, square: true),
                     if (_uploading)
                       const Positioned.fill(child: CircularProgressIndicator(strokeWidth: 3)),
                   ]),
@@ -185,10 +185,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       Text('Profile photo', style: context.tt.titleMedium),
                       Text('JPG or PNG · Up to 5 MB', style: context.tt.bodySmall),
                       const SizedBox(height: 6),
-                      OutlinedButton(onPressed: _uploading ? null : _pickPhoto, child: const Text('Change photo')),
+                      OutlinedButton(
+                        onPressed: _uploading ? null : _pickPhoto,
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+                        child: const Text('Change photo'),
+                      ),
                     ]),
                   ),
-                ]),
+                ])),
                 const SizedBox(height: 20),
                 AppTextField(
                   label: 'Full name',
