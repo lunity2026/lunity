@@ -34,6 +34,8 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # Same Flutter as the team's PCs; newer versions break lucide_icons.
+          flutter-version: "3.41.7"
           channel: stable
           cache: true
 
