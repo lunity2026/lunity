@@ -1411,7 +1411,7 @@ class TealCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
-                    colors: [Color(0xF00F4F46), Color(0xD1176F63), Color(0x73176F63)],
+                    colors: [Color(0xF00F4F46), Color(0xD1176F63), Color(0x9E176F63)],
                     stops: [0, 0.55, 1],
                   ),
                 ),

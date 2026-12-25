@@ -307,8 +307,12 @@ class _WeekCard extends ConsumerWidget {
           OnTealPill(events.length > 1 ? 'Next up · ${events.length} upcoming' : 'Next up'),
           const Spacer(),
           Flexible(
-            child: Text(eventLabel(next.startsAt),
-                style: t.labelMedium?.copyWith(color: soft), maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: const Color(0xB30F4F46), borderRadius: BorderRadius.circular(100)),
+              child: Text(eventLabel(next.startsAt),
+                  style: t.labelMedium?.copyWith(color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           ),
         ]),
         const SizedBox(height: 12),
