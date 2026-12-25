@@ -1380,24 +1380,56 @@ class PillTabBar extends StatelessWidget implements PreferredSizeWidget {
 
 /// Solid teal feature card (next class, next event, review count…).
 class TealCard extends StatelessWidget {
-  const TealCard({super.key, required this.child, this.onTap});
+  const TealCard({super.key, required this.child, this.onTap, this.image});
   final Widget child;
   final VoidCallback? onTap;
 
+  /// Optional photo behind the card (an asset path), under a teal tint so text stays readable.
+  final String? image;
+
   @override
-  Widget build(BuildContext context) => Material(
-        color: context.isDark ? AppColors.primaryDark : AppColors.primary,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLg + 2),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: child),
+  Widget build(BuildContext context) {
+    final teal = context.isDark ? AppColors.primaryDark : AppColors.primary;
+    return Material(
+      color: teal,
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg + 2),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: image == null
+            ? null
+            : BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage(image!),
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.2),
+                ),
+              ),
+        child: Ink(
+          decoration: image == null
+              ? null
+              : const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xF00F4F46), Color(0xD1176F63), Color(0x73176F63)],
+                    stops: [0, 0.55, 1],
+                  ),
+                ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: child),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
+
+/// Campus photo used behind feature cards.
+const kCampusPhoto = 'assets/images/campus.jpg';
 
 /// Small see-through pill for text on a teal card ("Next up · Today").
 class OnTealPill extends StatelessWidget {

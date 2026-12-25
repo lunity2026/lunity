@@ -285,6 +285,7 @@ class _WeekCard extends ConsumerWidget {
 
     if (next == null) {
       return TealCard(
+        image: kCampusPhoto,
         onTap: () => context.push('/clubs'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const OnTealPill('Next up'),
@@ -299,6 +300,7 @@ class _WeekCard extends ConsumerWidget {
     }
 
     return TealCard(
+      image: kCampusPhoto,
       onTap: () => context.push('/club/${next.clubId}'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

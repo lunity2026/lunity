@@ -32,6 +32,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
+    - assets/images/
 
 # Run: dart run flutter_launcher_icons
 flutter_launcher_icons:
