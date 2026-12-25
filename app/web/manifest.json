@@ -1,11 +1,11 @@
 {
-    "name": "lunity",
-    "short_name": "lunity",
+    "name": "LUnity",
+    "short_name": "LUnity",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#176F63",
     "theme_color": "#176F63",
-    "description": "LUnity: your verified campus community.",
+    "description": "LUnity - verified campus community app for Leading University.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

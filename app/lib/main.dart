@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,6 +9,8 @@ import 'core/env.dart';
 import 'core/settings/app_settings.dart';
 
 Future<void> main() async {
+  // Web addresses without the '#' (e.g. /home instead of /#/home). Does nothing on phones.
+  usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
 
   // No keys: show how to fix it instead of crashing on start-up.
