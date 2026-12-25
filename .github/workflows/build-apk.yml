@@ -41,7 +41,7 @@ jobs:
 
       - name: Create the Android project
         run: |
-          flutter create --platforms=android,ios --org edu.lus --project-name lunity .
+          flutter create --platforms=android --org edu.lus --project-name lunity .
           rm -f test/widget_test.dart
           # Supabase needs internet in release builds.
           grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || \
